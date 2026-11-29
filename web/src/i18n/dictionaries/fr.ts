@@ -9,6 +9,7 @@ export const fr = {
   NAV_PROJETS: 'Projets',
   NAV_UTILISATEURS: 'Utilisateurs',
   NAV_DECONNEXION: 'Se déconnecter',
+  VERSION_INSTALLEE: 'version {numero}',
   LANGUE_SELECTEUR_LABEL: 'Langue',
   ARIA_FERMER_NOTIFICATION: 'Fermer la notification',
   SAISIE_BOUTON_ARRETER: 'Arrêter',

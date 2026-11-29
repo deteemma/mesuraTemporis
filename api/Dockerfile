@@ -2,6 +2,8 @@
 # Utilisée par les services « api » et « migrations ». Contexte : racine du dépôt.
 
 FROM node:24.22.1-alpine AS build
+# Numéro de version affiché dans l'application (ADR-0030) ; « local » hors publication.
+ARG APP_VERSION=local
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
@@ -14,7 +16,7 @@ COPY api api
 COPY web web
 RUN pnpm --filter @app/shared build \
  && pnpm --filter api build \
- && pnpm --filter web build \
+ && APP_VERSION="$APP_VERSION" pnpm --filter web build \
  && pnpm --filter api deploy --prod --legacy /out \
  && cp -r api/dist api/migrations /out/ \
  && cp -r web/dist /out/web

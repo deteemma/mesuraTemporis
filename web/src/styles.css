@@ -413,9 +413,19 @@ select {
 }
 
 .shell__content {
+  position: relative;
   flex: 1;
   min-width: 0;
   padding: var(--space-6);
+}
+
+/* Numéro de version installé (ADR-0030), dans la marge haute du contenu. */
+.app-version {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-6);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .bottomnav {
@@ -433,7 +443,13 @@ select {
 
   .shell__content {
     padding: var(--space-4);
+    padding-top: var(--space-5);
     padding-bottom: calc(var(--bottom-nav-height) + var(--space-4));
+  }
+
+  .app-version {
+    top: var(--space-1);
+    right: var(--space-4);
   }
 
   .bottomnav {

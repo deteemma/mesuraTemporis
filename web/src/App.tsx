@@ -117,6 +117,8 @@ export function App({ user }: { user: User }) {
       </nav>
 
       <main className="shell__content">
+        {/* Numéro de version installé (ADR-0030). */}
+        <span className="app-version">{t('VERSION_INSTALLEE', { numero: __APP_VERSION__ })}</span>
         {activitiesProjectId ? (
           <ActivitiesPage key={activitiesProjectId} projectId={decodeURIComponent(activitiesProjectId)} />
         ) : screen ? (

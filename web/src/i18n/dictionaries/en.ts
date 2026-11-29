@@ -10,6 +10,7 @@ export const en: Record<UiKey, string> = {
   NAV_PROJETS: 'Projects',
   NAV_UTILISATEURS: 'Users',
   NAV_DECONNEXION: 'Log out',
+  VERSION_INSTALLEE: 'version {numero}',
   LANGUE_SELECTEUR_LABEL: 'Language',
   ARIA_FERMER_NOTIFICATION: 'Close notification',
   SAISIE_BOUTON_ARRETER: 'Stop',
