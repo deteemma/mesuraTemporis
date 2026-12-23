@@ -5,7 +5,7 @@
 // `shared/` : l'écran n'affiche que ce qu'elle renvoie.
 import { type MyProjectsDto, formatSeconds } from '@app/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { useI18n } from './i18n';
 import { useNotifyError } from './notifications';
@@ -35,9 +35,8 @@ export function MyProjectsScreen() {
         {t('NAV_MES_PROJETS')}
       </Text>
 
-      {!summary ? (
-        <ActivityIndicator />
-      ) : summary.projects.length === 0 ? (
+      {/* Rien pendant le chargement, comme le web : en cas d'échec, la notification suffit. */}
+      {!summary ? null : summary.projects.length === 0 ? (
         <Text style={ui.muted}>{t('MES_PROJETS_MESSAGE_VIDE')}</Text>
       ) : (
         <>
