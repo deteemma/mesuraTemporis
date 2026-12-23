@@ -3,14 +3,13 @@
 // Chronomètre démarré par la recherche combinée Activité→Projet (ADR-0014), avec
 // création d'Activité ; renommage sur place (ADR-0015) ; Saisie manuelle ;
 // Imputations de la Journée (ADR-0012) regroupées par Activité. Les Imputations
-// se modifient dans l'onglet Historique.
+// se modifient, se relancent et se suppriment dans l'onglet Historique.
 import {
   type ActivityDto,
   type ActivityFieldAction,
   type ActivityFieldState,
   type ActivitySearchResultDto,
   type ProjectSummaryDto,
-  type StartedTimerDto,
   type StartTimerInput,
   type SuggestionContext,
   type TimeEntryDto,
@@ -23,22 +22,23 @@ import {
   recentPairs,
   reduceActivityField,
 } from '@app/shared';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActivityNameField } from './ActivityNameField';
 import { api } from './api';
-import { ApiError } from './api-error';
+import { ApiError, isSessionEnded } from './api-error';
 import { ChoiceField } from './ChoiceField';
+import { DateTimeInput } from './DateTimeInput';
 import { useI18n } from './i18n';
-import { useNotify, useNotifyError, useRefusalMessage } from './notifications';
-import { SessionExpiredError } from './session';
-import { colors, fieldStyle } from './theme';
+import { useAnnouncePreviousTimer, useNotifyError, useRefusalMessage } from './notifications';
+import { colors, fieldStyle, ui } from './theme';
+import { useOnce } from './use-once';
 
 const COUNTER_INTERVAL_MS = 1000;
 
 export function EntryScreen() {
   const { t } = useI18n();
-  const notify = useNotify();
+  const announcePrevious = useAnnouncePreviousTimer();
   const notifyError = useNotifyError();
   const refusalMessage = useRefusalMessage();
 
@@ -94,19 +94,7 @@ export function EntryScreen() {
 
   // Un double toucher sur « Démarrer », « Arrêter » ou « Ajouter » n'envoie
   // qu'une demande : les boutons restent inactifs jusqu'à la réponse.
-  const [busy, setBusy] = useState(false);
-  const pending = useRef(false);
-  async function once(send: () => Promise<void>) {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    try {
-      await send();
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
-  }
+  const { busy, once } = useOnce();
 
   // --- Champ « Activité » (recherche combinée) ---
   const [field, setField] = useState<ActivityFieldState>(initialActivityFieldState);
@@ -134,11 +122,6 @@ export function EntryScreen() {
         state.text === text ? reduceActivityField(state, { type: 'SET_TEXT', text }, { ...context, activities: results }) : state,
       );
     }, notifyError);
-  }
-
-  function announcePrevious(started: StartedTimerDto) {
-    const previous = started.previousTimerStopped;
-    if (previous?.endedAt) notify(t('NOTIF_CHRONO_PRECEDENT_ARRETE', { heure: formatTimeOfDay(previous.endedAt) }));
   }
 
   async function start() {
@@ -233,12 +216,12 @@ export function EntryScreen() {
   const groups = useMemo(() => groupByActivity(entries), [entries]);
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title} accessibilityRole="header">
+    <ScrollView style={ui.scroll} contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
+      <Text style={ui.title} accessibilityRole="header">
         {t('NAV_SAISIE_TEMPS')}
       </Text>
 
-      <View style={[styles.card, timer && styles.cardActive]}>
+      <View style={[ui.card, timer && styles.cardActive]}>
         {timer ? (
           <>
             <ActivityNameField
@@ -248,7 +231,7 @@ export function EntryScreen() {
               textStyle={styles.heroTitle}
               onRename={(name) => rename(timer.projectId, timer.activityId, name)}
             />
-            <Text style={styles.muted}>
+            <Text style={ui.muted}>
               {timer.projectName} · {t('SAISIE_EN_COURS_DEPUIS')} {formatTimeOfDay(timer.startedAt)}
             </Text>
             <Text style={styles.counter} accessibilityRole="timer">
@@ -259,9 +242,9 @@ export function EntryScreen() {
               disabled={busy}
               accessibilityRole="button"
               accessibilityState={{ disabled: busy }}
-              style={[styles.button, styles.danger, busy && styles.disabled]}
+              style={[ui.button, ui.danger, busy && ui.disabled]}
             >
-              <Text style={styles.buttonText}>{t('SAISIE_BOUTON_ARRETER')}</Text>
+              <Text style={ui.buttonText}>{t('SAISIE_BOUTON_ARRETER')}</Text>
             </Pressable>
           </>
         ) : (
@@ -308,15 +291,15 @@ export function EntryScreen() {
               disabled={!field.resolution || busy}
               accessibilityRole="button"
               accessibilityState={{ disabled: !field.resolution || busy }}
-              style={[styles.button, styles.primary, (!field.resolution || busy) && styles.disabled]}
+              style={[ui.button, ui.primary, (!field.resolution || busy) && ui.disabled]}
             >
-              <Text style={styles.buttonText}>{t('SAISIE_BOUTON_DEMARRER')}</Text>
+              <Text style={ui.buttonText}>{t('SAISIE_BOUTON_DEMARRER')}</Text>
             </Pressable>
           </>
         )}
       </View>
 
-      <View style={styles.card}>
+      <View style={ui.card}>
         <Pressable
           onPress={() => setManualOpen((open) => !open)}
           accessibilityRole="button"
@@ -344,11 +327,11 @@ export function EntryScreen() {
               selectedId={manual.activityId || null}
               onChoose={(activityId) => setManual((current) => ({ ...current, activityId }))}
             />
-            <View style={styles.row}>
+            <View style={ui.row}>
               <DateTimeInput label={t('CHAMP_DATE_DEBUT')} placeholder={t('CHAMP_DATE_FORMAT')} value={manual.startDate} onChange={setManualField('startDate')} />
               <DateTimeInput label={t('CHAMP_HEURE_DEBUT')} placeholder={t('CHAMP_HEURE_FORMAT')} value={manual.startTime} onChange={setManualField('startTime')} />
             </View>
-            <View style={styles.row}>
+            <View style={ui.row}>
               <DateTimeInput label={t('CHAMP_DATE_FIN')} placeholder={t('CHAMP_DATE_FORMAT')} value={manual.endDate} onChange={setManualField('endDate')} />
               <DateTimeInput label={t('CHAMP_HEURE_FIN')} placeholder={t('CHAMP_HEURE_FORMAT')} value={manual.endTime} onChange={setManualField('endTime')} />
             </View>
@@ -357,12 +340,12 @@ export function EntryScreen() {
               disabled={busy}
               accessibilityRole="button"
               accessibilityState={{ disabled: busy }}
-              style={[styles.button, styles.secondary, busy && styles.disabled]}
+              style={[ui.button, ui.secondary, busy && ui.disabled]}
             >
-              <Text style={styles.secondaryText}>{t('BOUTON_AJOUTER')}</Text>
+              <Text style={ui.secondaryText}>{t('BOUTON_AJOUTER')}</Text>
             </Pressable>
             {manualError && (
-              <Text style={styles.error} accessibilityLiveRegion="assertive">
+              <Text style={ui.error} accessibilityLiveRegion="assertive">
                 {manualError}
               </Text>
             )}
@@ -370,25 +353,25 @@ export function EntryScreen() {
         )}
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.subtitle} accessibilityRole="header">
+      <View style={ui.card}>
+        <Text style={ui.subtitle} accessibilityRole="header">
           {t('SAISIE_TITRE_ENTREES_JOUR')}
         </Text>
-        {groups.length === 0 && <Text style={styles.muted}>{t('SAISIE_AUCUNE_IMPUTATION_JOUR')}</Text>}
+        {groups.length === 0 && <Text style={ui.muted}>{t('SAISIE_AUCUNE_IMPUTATION_JOUR')}</Text>}
         {groups.map((group) => {
           const first = group.entries[0]!;
           return (
-            <View key={group.key} style={styles.group}>
-              <View style={styles.groupInfo}>
+            <View key={group.key} style={ui.group}>
+              <View style={ui.groupInfo}>
                 <ActivityNameField
                   name={first.activityName}
-                  textStyle={styles.groupActivity}
+                  textStyle={ui.groupActivity}
                   onRename={(name) => rename(first.projectId, first.activityId, name)}
                 />
-                <Text style={styles.muted}>{first.projectName}</Text>
+                <Text style={ui.muted}>{first.projectName}</Text>
               </View>
-              <Text style={styles.muted}>({group.entries.length})</Text>
-              <Text style={styles.badge}>{formatSeconds(group.totalSeconds)}</Text>
+              <Text style={ui.muted}>({group.entries.length})</Text>
+              <Text style={ui.badge}>{formatSeconds(group.totalSeconds)}</Text>
             </View>
           );
         })}
@@ -397,68 +380,13 @@ export function EntryScreen() {
   );
 }
 
-/** Session coupée : l'écran de connexion revient de lui-même, rien à afficher. */
-function isSessionEnded(error: unknown): boolean {
-  return error instanceof SessionExpiredError || (error instanceof ApiError && error.status === 401);
-}
-
-/** Date jj.mm.aaaa ou heure hh:mm tapée au clavier, comme sur le web (ADR-0022). */
-function DateTimeInput({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <TextInput
-      style={[fieldStyle, styles.grow]}
-      accessibilityLabel={label}
-      placeholder={placeholder}
-      placeholderTextColor={colors.textMuted}
-      // Clavier avec le point et les deux-points, que le clavier numérique n'a pas toujours.
-      keyboardType="numbers-and-punctuation"
-      value={value}
-      onChangeText={onChange}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 32 },
-  title: { color: colors.text, fontSize: 18, fontWeight: '600' },
-  subtitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  card: {
-    gap: 12,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   cardActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   heroTitle: { color: colors.text, fontSize: 18, fontWeight: '600' },
   counter: { color: colors.accent, fontSize: 32, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  muted: { color: colors.textMuted, fontSize: 14 },
   suggestions: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 8 },
   suggestion: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
   suggestionText: { color: colors.text, fontSize: 15 },
-  button: { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  primary: { backgroundColor: colors.accent },
-  danger: { backgroundColor: colors.danger },
-  secondary: { borderWidth: 1, borderColor: colors.accent },
-  disabled: { opacity: 0.5 },
-  buttonText: { color: colors.accentContrast, fontSize: 16, fontWeight: '600' },
-  secondaryText: { color: colors.accent, fontSize: 16, fontWeight: '600' },
   disclosure: { minHeight: 44, justifyContent: 'center' },
   link: { color: colors.accent, fontSize: 16, fontWeight: '600' },
-  row: { flexDirection: 'row', gap: 8 },
-  grow: { flex: 1 },
-  error: { color: colors.danger, fontSize: 14 },
-  group: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  groupInfo: { flex: 1, gap: 2 },
-  groupActivity: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  badge: {
-    color: colors.accent,
-    backgroundColor: colors.accentSoft,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    fontVariant: ['tabular-nums'],
-  },
 });

@@ -1,4 +1,5 @@
 import { type ErrorCode, readRefusal } from '@app/shared';
+import { SessionExpiredError } from './session';
 
 /** Refus ou panne du serveur : son statut HTTP et, s'il y en a un, son Code d'erreur (ADR-0021). */
 export class ApiError extends Error {
@@ -22,4 +23,9 @@ export async function readApiError(response: Response): Promise<ApiError> {
   }
   const { code, message } = readRefusal(response.status, body);
   return new ApiError(response.status, code, message);
+}
+
+/** Session coupée : l'écran de connexion revient de lui-même, rien à afficher. */
+export function isSessionEnded(error: unknown): boolean {
+  return error instanceof SessionExpiredError || (error instanceof ApiError && error.status === 401);
 }

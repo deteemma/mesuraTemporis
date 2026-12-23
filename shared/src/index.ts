@@ -9,6 +9,7 @@ export * from './time-entry-groups.js';
 export * from './history.js';
 export * from './time-input.js';
 export * from './split.js';
+export * from './inline-edit.js';
 export * from './date-input.js';
 export * from './my-projects.js';
 export * from './report.js';

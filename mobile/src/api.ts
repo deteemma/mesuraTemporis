@@ -4,6 +4,10 @@ import type {
   ActivityDto,
   ActivitySearchResultDto,
   AdmissionDto,
+  Day,
+  EditedTimeEntryDto,
+  HistoryPageDto,
+  InlineEditInput,
   ProjectSummaryDto,
   StartedTimerDto,
   StartTimerInput,
@@ -51,4 +55,11 @@ export const api = {
   /** Saisie manuelle : début et fin à la minute, en instants ISO. */
   addEntry: (entry: { projectId: string; activityId: string; startedAt: string; endedAt: string }) =>
     post<TimeEntryDto>('/time-entries', entry),
+  /** Page de l'historique des Journées précédentes, à partir de la Journée `before` incluse. */
+  history: (before?: Day) =>
+    request<HistoryPageDto>(`/time-entries/history${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  /** Édition à la volée ; la Scission éventuelle est décidée par le serveur (ADR-0013). */
+  editEntry: (id: string, edit: InlineEditInput) =>
+    request<EditedTimeEntryDto>(`/time-entries/${id}`, { method: 'PATCH', body: JSON.stringify(edit) }),
+  removeEntry: (id: string) => request<void>(`/time-entries/${id}`, { method: 'DELETE' }),
 };

@@ -21,10 +21,10 @@ import {
   formatTimeOfDay,
   groupByActivity,
   initialActivityFieldState,
+  inlineEditInstant,
   parseEnteredRange,
   recentPairs,
   reduceActivityField,
-  zurichInstant,
 } from '@app/shared';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityNameField } from '../ActivityNameField';
@@ -181,8 +181,7 @@ export function TimeEntryPage() {
   // Édition à la volée : l'heure saisie est placée sur la Journée de la valeur
   // éditée (heure suisse) ; une Scission éventuelle est seulement signalée.
   async function editTime(entry: TimeEntryDto, field: 'startedAt' | 'endedAt', time: TimeInput): Promise<string | null> {
-    const reference = entry[field] ?? entry.startedAt;
-    const instant = zurichInstant(dayOf(reference), time.hours, time.minutes).toISOString();
+    const instant = inlineEditInstant(entry, field, time);
     try {
       const edited = await request<EditedTimeEntryDto>(`/time-entries/${entry.id}`, {
         method: 'PATCH',

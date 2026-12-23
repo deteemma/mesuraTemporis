@@ -12,6 +12,7 @@ import { useLogin } from './src/auth';
 import { APP_VERSION, fetchPublicConfig } from './src/config';
 import { I18nProvider, LanguageSelector, useI18n } from './src/i18n';
 import { EntryScreen } from './src/EntryScreen';
+import { HistoryScreen } from './src/HistoryScreen';
 import { useOnline } from './src/network';
 import { NotificationsProvider } from './src/notifications';
 import { SessionExpiredError } from './src/session';
@@ -245,9 +246,11 @@ function Tabs({ onLogout }: { onLogout: () => void }) {
   return (
     <NotificationsProvider>
       <Header onLogout={onLogout} />
-      {/* Onglets Historique et Mes projets : tickets suivants. */}
+      {/* Onglet Mes projets : ticket suivant. */}
       {tab === 'entry' ? (
         <EntryScreen />
+      ) : tab === 'history' ? (
+        <HistoryScreen onRelaunched={() => setTab('entry')} />
       ) : (
         <View style={styles.grow}>
           <Text style={styles.title} accessibilityRole="header">
