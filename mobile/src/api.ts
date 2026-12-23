@@ -8,6 +8,7 @@ import type {
   EditedTimeEntryDto,
   HistoryPageDto,
   InlineEditInput,
+  MyProjectsDto,
   ProjectSummaryDto,
   StartedTimerDto,
   StartTimerInput,
@@ -62,4 +63,6 @@ export const api = {
   editEntry: (id: string, edit: InlineEditInput) =>
     request<EditedTimeEntryDto>(`/time-entries/${id}`, { method: 'PATCH', body: JSON.stringify(edit) }),
   removeEntry: (id: string) => request<void>(`/time-entries/${id}`, { method: 'DELETE' }),
+  /** Durées totales de l'Utilisateur courant (ADR-0016), calculées par le serveur comme pour le web. */
+  myProjects: () => request<MyProjectsDto>('/reports/projects'),
 };

@@ -13,6 +13,7 @@ import { APP_VERSION, fetchPublicConfig } from './src/config';
 import { I18nProvider, LanguageSelector, useI18n } from './src/i18n';
 import { EntryScreen } from './src/EntryScreen';
 import { HistoryScreen } from './src/HistoryScreen';
+import { MyProjectsScreen } from './src/MyProjectsScreen';
 import { useOnline } from './src/network';
 import { NotificationsProvider } from './src/notifications';
 import { SessionExpiredError } from './src/session';
@@ -242,21 +243,15 @@ function Tabs({ onLogout }: { onLogout: () => void }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('entry');
 
-  const current = TABS.find((item) => item.tab === tab) ?? TABS[0]!;
   return (
     <NotificationsProvider>
       <Header onLogout={onLogout} />
-      {/* Onglet Mes projets : ticket suivant. */}
       {tab === 'entry' ? (
         <EntryScreen />
       ) : tab === 'history' ? (
         <HistoryScreen onRelaunched={() => setTab('entry')} />
       ) : (
-        <View style={styles.grow}>
-          <Text style={styles.title} accessibilityRole="header">
-            {t(current.label)}
-          </Text>
-        </View>
+        <MyProjectsScreen />
       )}
       <View style={styles.tabBar} accessibilityRole="tablist">
         {TABS.map((item) => {
