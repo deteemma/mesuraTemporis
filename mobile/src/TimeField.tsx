@@ -86,7 +86,10 @@ export function TimeField({ value, label, onValidate, ref }: TimeFieldProps) {
         />
       ) : (
         <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label} style={styles.reading}>
-          <Text style={styles.readingText}>{value}</Text>
+          {/* Clé sur l'heure : Android perd le soulignement d'un texte mis à jour sur place. */}
+          <Text key={value} style={styles.readingText}>
+            {value}
+          </Text>
         </Pressable>
       )}
       {error && (
