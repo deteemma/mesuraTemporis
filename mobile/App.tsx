@@ -1,7 +1,7 @@
 // Coquille de l'application mobile (ADR-0031) : en-tête avec la langue et le
 // numéro de version, connexion, puis trois onglets en bas. En ligne seulement :
 // sans réseau, un message indique que la connexion est requise.
-import type { PublicConfigDto } from '@app/shared';
+import type { PublicConfigDto, UiKey } from '@app/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -123,7 +123,7 @@ function ServerUnreachable({ onRetry }: { onRetry: () => void }) {
 
 type Tab = 'entry' | 'history' | 'myProjects';
 
-const TABS: { tab: Tab; label: string }[] = [
+const TABS: { tab: Tab; label: UiKey }[] = [
   { tab: 'entry', label: 'MOBILE_ONGLET_SAISIE' },
   { tab: 'history', label: 'SAISIE_TITRE_HISTORIQUE' },
   { tab: 'myProjects', label: 'NAV_MES_PROJETS' },

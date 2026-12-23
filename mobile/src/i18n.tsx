@@ -1,9 +1,10 @@
 // Langue de l'interface : mêmes langues et mêmes textes que le web, lus dans
-// @app/shared (ADR-0020, ADR-0031). Au lancement, celle du téléphone si elle
-// est proposée, sinon le français.
+// @app/shared (ADR-0020, ADR-0031). Comme sur le web : la langue mémorisée,
+// sinon celle du téléphone si elle est proposée, sinon le français.
 import { type Language, LANGUAGES, pickLanguage, type Translate, translate } from '@app/shared';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { readStoredLanguage, storeLanguage } from './language-store';
 import { colors } from './theme';
 
 interface I18n {
@@ -15,12 +16,17 @@ interface I18n {
 const I18nContext = createContext<I18n | null>(null);
 
 // Hermes expose Intl : pas besoin de module natif pour lire la langue du téléphone.
-const deviceLanguage = () => pickLanguage(Intl.DateTimeFormat().resolvedOptions().locale);
+const initialLanguage = () =>
+  readStoredLanguage() ?? pickLanguage(Intl.DateTimeFormat().resolvedOptions().locale);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(deviceLanguage);
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
+  const setLanguage = useCallback((next: Language) => {
+    storeLanguage(next);
+    setLanguageState(next);
+  }, []);
   const t = useCallback<Translate>((key, params) => translate(language, key, params), [language]);
-  const value = useMemo(() => ({ language, setLanguage, t }), [language, t]);
+  const value = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

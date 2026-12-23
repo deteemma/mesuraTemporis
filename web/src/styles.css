@@ -2,7 +2,7 @@
    coquille, sélecteur de langue et notification. Aucune bibliothèque. */
 
 :root {
-  /* Couleurs */
+  /* Couleurs (reprises dans mobile/src/theme.ts : changer les deux) */
   --color-bg: #f6f8f7;
   --color-surface: #ffffff;
   --color-border: #8b8f8d;
