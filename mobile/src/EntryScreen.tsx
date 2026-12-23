@@ -11,6 +11,7 @@ import {
   type ActivitySearchResultDto,
   type ProjectSummaryDto,
   type StartedTimerDto,
+  type StartTimerInput,
   type SuggestionContext,
   type TimeEntryDto,
   durationSeconds,
@@ -22,15 +23,16 @@ import {
   recentPairs,
   reduceActivityField,
 } from '@app/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActivityNameField } from './ActivityNameField';
-import { api, type TimerStart } from './api';
+import { api } from './api';
 import { ApiError } from './api-error';
-import { ChoiceField, fieldStyle } from './ChoiceField';
+import { ChoiceField } from './ChoiceField';
 import { useI18n } from './i18n';
 import { useNotify, useNotifyError, useRefusalMessage } from './notifications';
-import { colors } from './theme';
+import { SessionExpiredError } from './session';
+import { colors, fieldStyle } from './theme';
 
 const COUNTER_INTERVAL_MS = 1000;
 
@@ -90,6 +92,22 @@ export function EntryScreen() {
   }, [timer]);
   const counter = timer ? formatSeconds(durationSeconds(timer.startedAt, new Date(now))) : '00:00:00';
 
+  // Un double toucher sur « Démarrer », « Arrêter » ou « Ajouter » n'envoie
+  // qu'une demande : les boutons restent inactifs jusqu'à la réponse.
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  async function once(send: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      await send();
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
   // --- Champ « Activité » (recherche combinée) ---
   const [field, setField] = useState<ActivityFieldState>(initialActivityFieldState);
   const [searchResults, setSearchResults] = useState<ActivitySearchResultDto[]>([]);
@@ -126,27 +144,30 @@ export function EntryScreen() {
   async function start() {
     const resolution = field.resolution;
     if (!resolution) return;
-    const body: TimerStart =
-      !resolution.isNew && resolution.activityId
-        ? { projectId: resolution.projectId, activityId: resolution.activityId }
-        : { projectId: resolution.projectId, newActivityName: resolution.activity };
-    try {
-      announcePrevious(await api.startTimer(body));
-      setField(initialActivityFieldState());
-      setSearchResults([]);
-    } catch (error) {
-      notifyError(error);
-    }
-    reload();
+    const body: StartTimerInput = resolution.isNew
+      ? { projectId: resolution.projectId, newActivityName: resolution.activity }
+      : { projectId: resolution.projectId, activityId: resolution.activityId ?? undefined };
+    await once(async () => {
+      try {
+        announcePrevious(await api.startTimer(body));
+        setField(initialActivityFieldState());
+        setSearchResults([]);
+      } catch (error) {
+        notifyError(error);
+      }
+      reload();
+    });
   }
 
   async function stop() {
-    try {
-      await api.stopTimer();
-    } catch (error) {
-      notifyError(error);
-    }
-    reload();
+    await once(async () => {
+      try {
+        await api.stopTimer();
+      } catch (error) {
+        notifyError(error);
+      }
+      reload();
+    });
   }
 
   // Renommage sur place : le nouveau nom s'applique à toutes les Imputations de
@@ -161,18 +182,14 @@ export function EntryScreen() {
         notifyError(error);
         return null;
       }
-      if (!(error instanceof ApiError) || error.status === 401) {
-        notifyError(error);
-        return null;
-      }
+      if (isSessionEnded(error)) return null;
       return refusalMessage(error, 'ERREUR_RENOMMAGE_NON_ENREGISTRE');
     }
   }
 
   // --- Saisie manuelle ---
-  const emptyManual = { projectId: '', activityId: '', startDate: '', startTime: '', endDate: '', endTime: '' };
   const [manualOpen, setManualOpen] = useState(false);
-  const [manual, setManual] = useState(emptyManual);
+  const [manual, setManual] = useState({ projectId: '', activityId: '', startDate: '', startTime: '', endDate: '', endTime: '' });
   const [manualActivities, setManualActivities] = useState<ActivityDto[]>([]);
   const [manualError, setManualError] = useState<string | null>(null);
 
@@ -198,18 +215,17 @@ export function EntryScreen() {
       setManualError(t(range.error === 'date' ? 'CHAMP_DATE_ERREUR_INVALIDE' : 'CHAMP_HEURE_ERREUR_INVALIDE'));
       return;
     }
-    try {
-      await api.addEntry({ projectId, activityId, startedAt: range.startedAt.toISOString(), endedAt: range.endedAt.toISOString() });
-      setManual((current) => ({ ...current, startDate: '', startTime: '', endDate: '', endTime: '' }));
-      setManualError(null);
-      reload();
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.status === 401) {
-        notifyError(error);
-        return;
+    await once(async () => {
+      try {
+        await api.addEntry({ projectId, activityId, startedAt: range.startedAt.toISOString(), endedAt: range.endedAt.toISOString() });
+        setManual((current) => ({ ...current, startDate: '', startTime: '', endDate: '', endTime: '' }));
+        setManualError(null);
+        reload();
+      } catch (error) {
+        if (isSessionEnded(error)) return;
+        setManualError(refusalMessage(error, 'ERREUR_MODIFICATION_NON_ENREGISTREE'));
       }
-      setManualError(refusalMessage(error, 'ERREUR_MODIFICATION_NON_ENREGISTREE'));
-    }
+    });
   }
   const setManualField = (name: 'startDate' | 'startTime' | 'endDate' | 'endTime') => (value: string) =>
     setManual((current) => ({ ...current, [name]: value }));
@@ -236,7 +252,13 @@ export function EntryScreen() {
             <Text style={styles.counter} accessibilityRole="timer">
               {counter}
             </Text>
-            <Pressable onPress={() => void stop()} accessibilityRole="button" style={[styles.button, styles.danger]}>
+            <Pressable
+              onPress={() => void stop()}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              style={[styles.button, styles.danger, busy && styles.disabled]}
+            >
               <Text style={styles.buttonText}>{t('SAISIE_BOUTON_ARRETER')}</Text>
             </Pressable>
           </>
@@ -281,10 +303,10 @@ export function EntryScreen() {
             )}
             <Pressable
               onPress={() => void start()}
-              disabled={!field.resolution}
+              disabled={!field.resolution || busy}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !field.resolution }}
-              style={[styles.button, styles.primary, !field.resolution && styles.disabled]}
+              accessibilityState={{ disabled: !field.resolution || busy }}
+              style={[styles.button, styles.primary, (!field.resolution || busy) && styles.disabled]}
             >
               <Text style={styles.buttonText}>{t('SAISIE_BOUTON_DEMARRER')}</Text>
             </Pressable>
@@ -328,7 +350,13 @@ export function EntryScreen() {
               <DateTimeInput label={t('CHAMP_DATE_FIN')} placeholder={t('CHAMP_DATE_FORMAT')} value={manual.endDate} onChange={setManualField('endDate')} />
               <DateTimeInput label={t('CHAMP_HEURE_FIN')} placeholder={t('CHAMP_HEURE_FORMAT')} value={manual.endTime} onChange={setManualField('endTime')} />
             </View>
-            <Pressable onPress={() => void addManual()} accessibilityRole="button" style={[styles.button, styles.secondary]}>
+            <Pressable
+              onPress={() => void addManual()}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              style={[styles.button, styles.secondary, busy && styles.disabled]}
+            >
               <Text style={styles.secondaryText}>{t('BOUTON_AJOUTER')}</Text>
             </Pressable>
             {manualError && (
@@ -365,6 +393,11 @@ export function EntryScreen() {
       </View>
     </ScrollView>
   );
+}
+
+/** Session coupée : l'écran de connexion revient de lui-même, rien à afficher. */
+function isSessionEnded(error: unknown): boolean {
+  return error instanceof SessionExpiredError || (error instanceof ApiError && error.status === 401);
 }
 
 /** Date jj.mm.aaaa ou heure hh:mm tapée au clavier, comme sur le web (ADR-0022). */

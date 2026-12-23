@@ -3,9 +3,8 @@
 // vide annule. Un refus (ex. nom déjà pris) laisse le champ ouvert avec son message.
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextStyle } from 'react-native';
-import { fieldStyle } from './ChoiceField';
 import { useI18n } from './i18n';
-import { colors } from './theme';
+import { colors, fieldStyle } from './theme';
 
 interface ActivityNameFieldProps {
   name: string;

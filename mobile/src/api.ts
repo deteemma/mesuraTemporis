@@ -6,6 +6,7 @@ import type {
   AdmissionDto,
   ProjectSummaryDto,
   StartedTimerDto,
+  StartTimerInput,
   TimeEntryDto,
   TimerStatusDto,
 } from '@app/shared';
@@ -34,9 +35,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
-/** Démarrage du Chronomètre : une Activité existante, ou un nouveau nom créé dans le Projet (ADR-0014). */
-export type TimerStart = { projectId: string; activityId: string } | { projectId: string; newActivityName: string };
-
 export const api = {
   /** Admission de la personne connectée : admise, ou Demande d'accès en attente ou refusée (ADR-0028). */
   admission: () => request<AdmissionDto>('/admission'),
@@ -48,7 +46,7 @@ export const api = {
     request<ActivityDto>(`/projects/${projectId}/activities/${activityId}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
   timer: () => request<TimerStatusDto>('/time-entries/timer'),
   today: () => request<TimeEntryDto[]>('/time-entries/today'),
-  startTimer: (start: TimerStart) => post<StartedTimerDto>('/time-entries/timer/start', start),
+  startTimer: (start: StartTimerInput) => post<StartedTimerDto>('/time-entries/timer/start', start),
   stopTimer: () => post<TimeEntryDto>('/time-entries/timer/stop'),
   /** Saisie manuelle : début et fin à la minute, en instants ISO. */
   addEntry: (entry: { projectId: string; activityId: string; startedAt: string; endedAt: string }) =>

@@ -10,3 +10,15 @@ export const colors = {
   accentContrast: '#ffffff',
   danger: '#c0362c',
 };
+
+/** Champ de saisie ou de choix, commun aux écrans. */
+export const fieldStyle = {
+  minHeight: 48,
+  borderWidth: 1,
+  borderColor: colors.border,
+  borderRadius: 8,
+  paddingHorizontal: 12,
+  backgroundColor: colors.surface,
+  color: colors.text,
+  fontSize: 16,
+} as const;

@@ -1,5 +1,6 @@
 // Notification transitoire, comme sur le web : les messages s'empilent en bas
 // de l'écran et disparaissent seuls après un délai.
+import type { UiKey } from '@app/shared';
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from './api-error';
@@ -81,7 +82,7 @@ export function useNotifyError(): (error: unknown) => void {
 }
 
 /** Message d'un refus à afficher sur place : son Code d'erreur traduit, sinon le texte `fallback`. */
-export function useRefusalMessage(): (error: unknown, fallback: 'ERREUR_MODIFICATION_NON_ENREGISTREE' | 'ERREUR_RENOMMAGE_NON_ENREGISTRE') => string {
+export function useRefusalMessage(): (error: unknown, fallback: UiKey) => string {
   const { t } = useI18n();
   return useCallback((error, fallback) => (error instanceof ApiError && error.code ? t(error.code) : t(fallback)), [t]);
 }

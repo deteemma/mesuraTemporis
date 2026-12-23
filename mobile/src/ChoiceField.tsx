@@ -2,7 +2,7 @@
 // liste en fenêtre ; toucher hors de la liste la ferme sans rien changer.
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from './theme';
+import { colors, fieldStyle } from './theme';
 
 export interface Choice {
   id: string;
@@ -65,17 +65,6 @@ export function ChoiceField({ label, placeholder, choices, selectedId, onChoose 
     </>
   );
 }
-
-export const fieldStyle = {
-  minHeight: 48,
-  borderWidth: 1,
-  borderColor: colors.border,
-  borderRadius: 8,
-  paddingHorizontal: 12,
-  backgroundColor: colors.surface,
-  color: colors.text,
-  fontSize: 16,
-} as const;
 
 const styles = StyleSheet.create({
   field: { ...fieldStyle, flexDirection: 'row', alignItems: 'center', gap: 8 },
