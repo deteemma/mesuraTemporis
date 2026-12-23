@@ -3,7 +3,8 @@
 // - par défaut, « Mesura Temporis dev », fr.socle_eagtasq.mesuratemporis.dev :
 //   elle charge le code du poste et affiche « version local » ;
 // - avec APP_VARIANT=production, « Mesura Temporis », fr.socle_eagtasq.mesuratemporis :
-//   l'APK diffusé. Cet identifiant ne change jamais : un APK d'un autre
+//   l'APK diffusé. Identifiant validé par la responsable fonctionnelle le
+//   2026-12-23 ; il ne change jamais : un APK d'un autre
 //   identifiant ne s'installerait pas par-dessus.
 // Les deux répondent au schéma mesuratemporis:// attendu par keycloak/realm.json.
 import type { ConfigContext, ExpoConfig } from 'expo/config';
