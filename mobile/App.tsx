@@ -11,7 +11,9 @@ import { api } from './src/api';
 import { useLogin } from './src/auth';
 import { APP_VERSION, fetchPublicConfig } from './src/config';
 import { I18nProvider, LanguageSelector, useI18n } from './src/i18n';
+import { EntryScreen } from './src/EntryScreen';
 import { useOnline } from './src/network';
+import { NotificationsProvider } from './src/notifications';
 import { SessionExpiredError } from './src/session';
 import { colors } from './src/theme';
 
@@ -241,14 +243,18 @@ function Tabs({ onLogout }: { onLogout: () => void }) {
 
   const current = TABS.find((item) => item.tab === tab) ?? TABS[0]!;
   return (
-    <>
+    <NotificationsProvider>
       <Header onLogout={onLogout} />
-      {/* Contenu des onglets : tickets suivants (Saisie, Historique, Mes projets). */}
-      <View style={styles.grow}>
-        <Text style={styles.title} accessibilityRole="header">
-          {t(current.label)}
-        </Text>
-      </View>
+      {/* Onglets Historique et Mes projets : tickets suivants. */}
+      {tab === 'entry' ? (
+        <EntryScreen />
+      ) : (
+        <View style={styles.grow}>
+          <Text style={styles.title} accessibilityRole="header">
+            {t(current.label)}
+          </Text>
+        </View>
+      )}
       <View style={styles.tabBar} accessibilityRole="tablist">
         {TABS.map((item) => {
           const selected = item.tab === tab;
@@ -265,7 +271,7 @@ function Tabs({ onLogout }: { onLogout: () => void }) {
           );
         })}
       </View>
-    </>
+    </NotificationsProvider>
   );
 }
 

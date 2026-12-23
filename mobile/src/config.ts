@@ -1,5 +1,5 @@
 import type { PublicConfigDto } from '@app/shared';
-import { ApiError } from './api-error';
+import { readApiError } from './api-error';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://mesura-temporis.localhost').replace(/\/$/, '');
 
@@ -12,6 +12,6 @@ export const APP_VERSION = process.env.EXPO_PUBLIC_APP_VERSION || 'local';
 /** Configuration publique de l'installation, lue au serveur à chaque ouverture. */
 export async function fetchPublicConfig(): Promise<PublicConfigDto> {
   const response = await fetch(`${API_URL}/api/config`);
-  if (!response.ok) throw new ApiError(response.status, await response.text());
+  if (!response.ok) throw await readApiError(response);
   return (await response.json()) as PublicConfigDto;
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ERROR_CODES, errorBody, isErrorCode } from './error-codes.js';
+import { ERROR_CODES, errorBody, isErrorCode, readRefusal } from './error-codes.js';
 
 test('le catalogue des Codes d’erreur est celui de la spécification #11, plus les refus de format du #24, de décision du #32 et de Fournisseur de connexion du #35', () => {
   assert.deepEqual([...ERROR_CODES].sort(), [
@@ -50,4 +50,14 @@ test('une valeur qui n’est pas un texte n’est pas un code', () => {
 
 test('un refus porte son Code d’erreur et le message français de repli', () => {
   assert.deepEqual(errorBody('PROJET_INTROUVABLE'), { code: 'PROJET_INTROUVABLE', message: 'Projet introuvable' });
+});
+
+test('un refus de l’API se lit en Code d’erreur et message français ; un corps illisible garde le statut seul', () => {
+  assert.deepEqual(readRefusal(400, { code: 'IMPUTATION_FIN_AVANT_DEBUT', message: 'Fin avant début' }), {
+    code: 'IMPUTATION_FIN_AVANT_DEBUT',
+    message: 'Fin avant début',
+  });
+  assert.deepEqual(readRefusal(400, { code: 'INCONNU', message: 'Autre' }), { code: null, message: 'Autre' });
+  assert.deepEqual(readRefusal(502, null), { code: null, message: 'Erreur 502' });
+  assert.deepEqual(readRefusal(500, 'texte'), { code: null, message: 'Erreur 500' });
 });

@@ -85,3 +85,21 @@ export const ERROR_MESSAGES_FR: Record<ErrorCode, string> = {
 export function errorBody(code: ErrorCode): ErrorBody {
   return { code, message: ERROR_MESSAGES_FR[code] };
 }
+
+/** Refus lu dans une réponse de l'API : `code` est `null` hors catalogue ou corps illisible. */
+export interface Refusal {
+  code: ErrorCode | null;
+  message: string;
+}
+
+/**
+ * Lit le corps JSON d'un refus de l'API (web et mobile) : son Code d'erreur
+ * s'il est du catalogue, et son message français ; à défaut, le statut seul.
+ */
+export function readRefusal(status: number, body: unknown): Refusal {
+  const { code, message } = (typeof body === 'object' && body !== null ? body : {}) as { code?: unknown; message?: unknown };
+  return {
+    code: isErrorCode(code) ? code : null,
+    message: typeof message === 'string' ? message : `Erreur ${status}`,
+  };
+}

@@ -1,6 +1,15 @@
 // Appels à l'API de l'application, avec le jeton d'accès de la connexion en cours.
-import type { AdmissionDto } from '@app/shared';
-import { ApiError } from './api-error';
+// Mêmes routes et mêmes corps que le web : les règles sont celles du serveur.
+import type {
+  ActivityDto,
+  ActivitySearchResultDto,
+  AdmissionDto,
+  ProjectSummaryDto,
+  StartedTimerDto,
+  TimeEntryDto,
+  TimerStatusDto,
+} from '@app/shared';
+import { readApiError } from './api-error';
 import { API_URL } from './config';
 import { getAccessToken, renewAccessToken } from './session';
 
@@ -18,11 +27,30 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   // Jeton refusé avant son expiration (compte supprimé, rôle retiré) : une seule
   // nouvelle tentative ; si Keycloak a coupé la session, le renouvellement la ferme.
   if (response.status === 401) response = await send(await renewAccessToken());
-  if (!response.ok) throw new ApiError(response.status, await response.text());
+  if (!response.ok) throw await readApiError(response);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
+
+const post = <T>(path: string, body?: unknown) =>
+  request<T>(path, { method: 'POST', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+
+/** Démarrage du Chronomètre : une Activité existante, ou un nouveau nom créé dans le Projet (ADR-0014). */
+export type TimerStart = { projectId: string; activityId: string } | { projectId: string; newActivityName: string };
 
 export const api = {
   /** Admission de la personne connectée : admise, ou Demande d'accès en attente ou refusée (ADR-0028). */
   admission: () => request<AdmissionDto>('/admission'),
+  /** Projets dont on est Affecté (tous pour l'Administrateur, comme sur le web). */
+  projects: () => request<ProjectSummaryDto[]>('/projects'),
+  activities: (projectId: string) => request<ActivityDto[]>(`/projects/${projectId}/activities`),
+  searchActivities: (text: string) => request<ActivitySearchResultDto[]>(`/activities/search?q=${encodeURIComponent(text)}`),
+  renameActivity: (projectId: string, activityId: string, name: string) =>
+    request<ActivityDto>(`/projects/${projectId}/activities/${activityId}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
+  timer: () => request<TimerStatusDto>('/time-entries/timer'),
+  today: () => request<TimeEntryDto[]>('/time-entries/today'),
+  startTimer: (start: TimerStart) => post<StartedTimerDto>('/time-entries/timer/start', start),
+  stopTimer: () => post<TimeEntryDto>('/time-entries/timer/stop'),
+  /** Saisie manuelle : début et fin à la minute, en instants ISO. */
+  addEntry: (entry: { projectId: string; activityId: string; startedAt: string; endedAt: string }) =>
+    post<TimeEntryDto>('/time-entries', entry),
 };

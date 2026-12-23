@@ -1,4 +1,4 @@
-import { type ErrorCode, isErrorCode } from '@app/shared';
+import { type ErrorCode, readRefusal } from '@app/shared';
 import { accessToken, login } from './auth';
 
 /** Refus de l'API : `code` est un Code d'erreur du catalogue (ADR-0021), s'il y en a un. */
@@ -20,12 +20,8 @@ async function readError(response: Response): Promise<ApiError> {
   } catch {
     // Corps absent ou non JSON : seul le statut est connu.
   }
-  const { code, message } = (body ?? {}) as { code?: unknown; message?: unknown };
-  return new ApiError(
-    response.status,
-    isErrorCode(code) ? code : null,
-    typeof message === 'string' ? message : `Erreur ${response.status}`,
-  );
+  const { code, message } = readRefusal(response.status, body);
+  return new ApiError(response.status, code, message);
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
