@@ -1,34 +1,56 @@
-// Connexion OIDC (code + PKCE) dans le navigateur du système (ADR-0005).
+// Connexion OIDC (code + PKCE) dans le navigateur du téléphone (ADR-0005,
+// ADR-0031) : mêmes moyens que le web (Login et mot de passe, Google et
+// Microsoft selon leur activation). Un jeton hors connexion de Keycloak, propre
+// au client mobile, garde l'Utilisateur connecté d'un lancement à l'autre.
 import {
+  type DiscoveryDocument,
   exchangeCodeAsync,
   makeRedirectUri,
+  revokeAsync,
+  TokenTypeHint,
   useAuthRequest,
   useAutoDiscovery,
 } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { setAccessToken } from './session';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { endSession, getKeptSession, loadSession, startSession, subscribeSession } from './session';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export interface Session {
-  accessToken: string;
-  expiresAt: number;
-}
+/** Portée qui demande à Keycloak un jeton hors connexion, permise au seul client mobile. */
+const OFFLINE_ACCESS = 'offline_access';
 
-export function useLogin(issuer: string, clientId: string) {
+/**
+ * @param uiLocale langue de l'application, pour afficher la page de connexion dans la même langue
+ */
+export function useLogin(issuer: string, clientId: string, uiLocale: string) {
+  const kept = useSyncExternalStore(subscribeSession, getKeptSession);
+  useEffect(() => {
+    void loadSession(clientId);
+  }, [clientId]);
+
   const discovery = useAutoDiscovery(issuer);
-  // Scheme lu dans app.json (« scheme ») ; exp://… dans Expo Go.
+  // Schéma lu dans app.json (« scheme ») : mesuratemporis://auth.
   const redirectUri = makeRedirectUri({ path: 'auth' });
   const [request, response, promptAsync] = useAuthRequest(
-    { clientId, redirectUri, scopes: ['openid', 'profile', 'email'], usePKCE: true },
+    {
+      clientId,
+      redirectUri,
+      scopes: ['openid', 'profile', 'email', OFFLINE_ACCESS],
+      usePKCE: true,
+      extraParams: { ui_locales: uiLocale },
+    },
     discovery,
   );
-  const [session, setSession] = useState<Session | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  // Un code ne s'échange qu'une fois : changer de langue recrée la requête sans nouvelle réponse.
+  const exchanged = useRef<unknown>(null);
 
   useEffect(() => {
-    if (response?.type !== 'success' || !discovery || !request?.codeVerifier) return;
+    if (response?.type !== 'success' || !discovery?.tokenEndpoint || !request?.codeVerifier) return;
+    if (exchanged.current === response) return;
+    exchanged.current = response;
+    const tokenEndpoint = discovery.tokenEndpoint;
     exchangeCodeAsync(
       {
         clientId,
@@ -37,26 +59,55 @@ export function useLogin(issuer: string, clientId: string) {
         extraParams: { code_verifier: request.codeVerifier },
       },
       discovery,
-    ).then(
-      (token) => {
-        setAccessToken(token.accessToken);
-        setSession({
-          accessToken: token.accessToken,
-          expiresAt: Date.now() + (token.expiresIn ?? 300) * 1000,
-        });
-      },
-      (e: unknown) => setError(String(e)),
-    );
+    )
+      .then(async (token) => {
+        // Sans jeton hors connexion, la connexion ne survivrait pas à la relance.
+        if (!token.refreshToken || !token.scope?.split(' ').includes(OFFLINE_ACCESS)) {
+          if (token.refreshToken) revoke(clientId, token.refreshToken, discovery);
+          throw new Error(OFFLINE_ACCESS);
+        }
+        await startSession({ refreshToken: token.refreshToken, idToken: token.idToken ?? null, tokenEndpoint }, token);
+      })
+      .catch(() => setFailed(true));
   }, [response, discovery, request, clientId, redirectUri]);
 
   return {
+    /** Connexion gardée pas encore relue sur le téléphone. */
+    loading: kept === undefined,
+    signedIn: !!kept,
     ready: !!request,
-    login: () => promptAsync(),
-    logout: () => {
-      setAccessToken('');
-      setSession(null);
+    failed,
+    login: () => {
+      setFailed(false);
+      return promptAsync();
     },
-    session,
-    error,
+    /**
+     * « Se déconnecter » : la connexion gardée est effacée, la session hors
+     * connexion révoquée, et la session Keycloak du navigateur fermée, comme sur
+     * le web : la connexion suivante redemande de s'identifier.
+     */
+    logout: async () => {
+      const current = getKeptSession();
+      await endSession();
+      if (!current || !discovery) return;
+      revoke(clientId, current.refreshToken, discovery);
+      await closeBrowserSession(clientId, current.idToken, discovery).catch(() => undefined);
+    },
   };
+}
+
+/** Révocation du jeton hors connexion : Keycloak ferme la session hors connexion. */
+function revoke(clientId: string, token: string, discovery: DiscoveryDocument) {
+  if (!discovery.revocationEndpoint) return;
+  revokeAsync({ clientId, token, tokenTypeHint: TokenTypeHint.RefreshToken }, discovery).catch(() => undefined);
+}
+
+/** Ferme la session Keycloak gardée par le navigateur du téléphone, puis revient à l'application. */
+async function closeBrowserSession(clientId: string, idToken: string | null, discovery: DiscoveryDocument) {
+  if (!discovery.endSessionEndpoint) return;
+  const returnUri = makeRedirectUri({ path: 'logout' });
+  const params = new URLSearchParams({ client_id: clientId, post_logout_redirect_uri: returnUri });
+  // Avec le jeton d'identité, Keycloak ferme la session sans demander de confirmation.
+  if (idToken) params.set('id_token_hint', idToken);
+  await WebBrowser.openAuthSessionAsync(`${discovery.endSessionEndpoint}?${params.toString()}`, returnUri);
 }

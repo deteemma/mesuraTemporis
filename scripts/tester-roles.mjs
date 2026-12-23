@@ -1365,12 +1365,29 @@ const keycloak = async (method, path, body) => {
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) : undefined };
 };
-const passwordGrant = (username, password) =>
+const passwordGrant = (username, password, scope = 'openid') =>
   fetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'password', client_id: 'tests', username, password }),
+    body: new URLSearchParams({ grant_type: 'password', client_id: 'tests', username, password, scope }),
   });
+/** Statut HTTP du renouvellement d'un jeton (hors connexion ou non) : 400 si la session est coupée. */
+const refreshStatus = async (refresh_token) =>
+  (
+    await fetch(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', client_id: 'tests', refresh_token }),
+    })
+  ).status;
+/** Session hors connexion (mobile, ADR-0031) : jeton d'accès et jeton de renouvellement hors connexion. */
+async function offlineSession(username) {
+  const session = await passwordGrant(username, 'Test1234!', 'openid offline_access');
+  assert.equal(session.status, 200, 'session hors connexion impossible à ouvrir');
+  const body = await session.json();
+  assert.ok(body.scope.split(' ').includes('offline_access'), `portée reçue : ${body.scope}`);
+  return body;
+}
 const usersList = async () => (await call(diane, 'GET', '/users')).body;
 const isAdminInKeycloak = async (id) =>
   ((await keycloak('GET', `/users/${id}/role-mappings/realm`)).body ?? []).some((role) => role.name === 'administrateur');
@@ -1543,15 +1560,17 @@ await check('suppression : sessions fermées, compte Keycloak supprimé, Imputat
   const session = await passwordGrant(`nouveau-${RUN}`, 'Test1234!');
   assert.equal(session.status, 200, 'session impossible à ouvrir');
   const { refresh_token } = await session.json();
+  // Session hors connexion du mobile (ADR-0031), déjà admise par l'API avec son jeton d'accès.
+  const offline = await offlineSession(`nouveau-${RUN}`);
+  const mobile = { token: offline.access_token };
+  assert.equal((await call(mobile, 'GET', '/admission')).status, 200);
 
   assert.equal((await call(diane, 'DELETE', `/users/${newcomer.id}`)).status, 204);
 
-  const refresh = await fetch(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'refresh_token', client_id: 'tests', refresh_token }),
-  });
-  assert.equal(refresh.status, 400, 'la session aurait dû être fermée');
+  assert.equal(await refreshStatus(refresh_token), 400, 'la session aurait dû être fermée');
+  assert.equal(await refreshStatus(offline.refresh_token), 400, 'la session hors connexion aurait dû être fermée');
+  assert.equal((await call(mobile, 'GET', '/admission')).status, 401, 'jeton d’accès encore valide : refusé');
+  assert.equal((await call(mobile, 'GET', '/projects')).status, 401, 'jeton d’accès encore valide : refusé');
   assert.equal((await keycloak('GET', `/users/${newcomer.id}`)).status, 404);
   const left = await query(diane, `SELECT (SELECT count(*) FROM app_user WHERE id = $1)::int AS users,
     (SELECT count(*) FROM time_entry WHERE user_id = $1)::int AS entries,
@@ -2152,6 +2171,23 @@ if (!toggled) {
   });
   if (!initiallyEnabled) await call(diane, 'DELETE', `/identity-providers/${toggled}/enabled`);
 }
+
+console.log('\nSession hors connexion du mobile (ADR-0031)');
+await check('realm : session web de 8 heures, session hors connexion coupée après 30 jours sans utilisation', async () => {
+  const realm = (await keycloak('GET', '')).body;
+  assert.equal(realm.ssoSessionIdleTimeout, 8 * 3600);
+  assert.equal(realm.ssoSessionMaxLifespan, 8 * 3600);
+  assert.equal(realm.offlineSessionIdleTimeout, 30 * 24 * 3600);
+  assert.equal(realm.offlineSessionMaxLifespanEnabled, false);
+});
+await check('désactivation du compte dans Keycloak : la session hors connexion est coupée', async () => {
+  const account = await accountWithSession('desactive', false);
+  const offline = await offlineSession(account.login);
+  assert.equal(await refreshStatus(offline.refresh_token), 200);
+  const representation = (await keycloak('GET', `/users/${account.id}`)).body;
+  assert.equal((await keycloak('PUT', `/users/${account.id}`, { ...representation, enabled: false })).status, 204);
+  assert.equal(await refreshStatus(offline.refresh_token), 400, 'la session hors connexion aurait dû être coupée');
+});
 
 console.log('\nNettoyage');
 await check('suppression des Projets et Utilisateurs de test', async () => {

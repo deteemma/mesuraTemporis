@@ -1,15 +1,18 @@
 // Coquille de l'application mobile (ADR-0031) : en-tête avec la langue et le
 // numéro de version, connexion, puis trois onglets en bas. En ligne seulement :
-// sans réseau, un message indique que la connexion est requise.
-import type { PublicConfigDto, UiKey } from '@app/shared';
+// sans réseau, un message indique que la connexion est requise. Demande d'accès
+// en attente ou refusée : la page de son état seule, comme sur le web (ADR-0028).
+import type { AccessRequestStatus, AdmissionDto, PublicConfigDto, UiKey } from '@app/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { api } from './src/api';
 import { useLogin } from './src/auth';
 import { APP_VERSION, fetchPublicConfig } from './src/config';
 import { I18nProvider, LanguageSelector, useI18n } from './src/i18n';
 import { useOnline } from './src/network';
+import { SessionExpiredError } from './src/session';
 import { colors } from './src/theme';
 
 /** Nom propre, jamais traduit (ADR-0026). */
@@ -130,11 +133,18 @@ const TABS: { tab: Tab; label: UiKey }[] = [
 ];
 
 function Main({ config }: { config: PublicConfigDto }) {
-  const { t } = useI18n();
-  const auth = useLogin(config.oidcIssuerUrl, config.mobileClientId);
-  const [tab, setTab] = useState<Tab>('entry');
+  const { t, language } = useI18n();
+  const auth = useLogin(config.oidcIssuerUrl, config.mobileClientId, language);
 
-  if (!auth.session) {
+  if (auth.loading) {
+    return (
+      <>
+        <Header />
+        <ActivityIndicator style={styles.grow} />
+      </>
+    );
+  }
+  if (!auth.signedIn) {
     return (
       <>
         <Header />
@@ -147,16 +157,97 @@ function Main({ config }: { config: PublicConfigDto }) {
           >
             <Text style={styles.primaryText}>{t('MOBILE_BOUTON_SE_CONNECTER')}</Text>
           </Pressable>
-          {auth.error && <Text style={styles.error}>{t('MOBILE_CONNEXION_ECHEC')}</Text>}
+          {auth.failed && <Text style={styles.error}>{t('MOBILE_CONNEXION_ECHEC')}</Text>}
         </View>
       </>
     );
   }
+  return <SignedIn onLogout={() => void auth.logout()} />;
+}
+
+/**
+ * Personne connectée : son admission est relue au serveur à chaque ouverture et
+ * après chaque connexion. Session coupée par Keycloak (compte supprimé ou
+ * désactivé, 30 jours sans utilisation) : la connexion gardée est effacée et
+ * l'écran de connexion revient de lui-même.
+ */
+function SignedIn({ onLogout }: { onLogout: () => void }) {
+  const [admission, setAdmission] = useState<AdmissionDto | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.admission().then(
+      (fresh) => !cancelled && setAdmission(fresh),
+      (e: unknown) => {
+        if (!cancelled && !(e instanceof SessionExpiredError)) setFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  if (!admission) {
+    return (
+      <>
+        <Header onLogout={onLogout} />
+        {failed ? <ServerUnreachable onRetry={retry} /> : <ActivityIndicator style={styles.grow} />}
+      </>
+    );
+  }
+  if (admission.status !== 'admitted') {
+    return <WaitingScreen status={admission.status} email={admission.email} onLogout={onLogout} />;
+  }
+  return <Tabs onLogout={onLogout} />;
+}
+
+const WAITING_TEXTS = {
+  pending: { title: 'ATTENTE_TITRE', message: 'ATTENTE_MESSAGE' },
+  refused: { title: 'REFUS_TITRE', message: 'REFUS_MESSAGE' },
+} as const;
+
+/** Page d'attente ou de refus (ADR-0028), mêmes textes que le web : Email et « Se déconnecter ». */
+function WaitingScreen({
+  status,
+  email,
+  onLogout,
+}: {
+  status: AccessRequestStatus;
+  email: string | null;
+  onLogout: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Header />
+      <View style={styles.center}>
+        <Text style={styles.title} accessibilityRole="header">
+          {t(WAITING_TEXTS[status].title)}
+        </Text>
+        <Text style={styles.message}>{t(WAITING_TEXTS[status].message)}</Text>
+        {email && <Text style={styles.email}>{t('ATTENTE_EMAIL', { email })}</Text>}
+        <Pressable onPress={onLogout} accessibilityRole="button" style={styles.primary}>
+          <Text style={styles.primaryText}>{t('NAV_DECONNEXION')}</Text>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
+function Tabs({ onLogout }: { onLogout: () => void }) {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<Tab>('entry');
 
   const current = TABS.find((item) => item.tab === tab) ?? TABS[0]!;
   return (
     <>
-      <Header onLogout={auth.logout} />
+      <Header onLogout={onLogout} />
       {/* Contenu des onglets : tickets suivants (Saisie, Historique, Mes projets). */}
       <View style={styles.grow}>
         <Text style={styles.title} accessibilityRole="header">
@@ -195,6 +286,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   title: { color: colors.text, fontSize: 18, fontWeight: '600', textAlign: 'center' },
   message: { color: colors.text, fontSize: 15, textAlign: 'center' },
+  email: { color: colors.textMuted, fontSize: 15, textAlign: 'center' },
   error: { color: colors.danger, textAlign: 'center' },
   primary: {
     minHeight: 44,

@@ -229,6 +229,9 @@ export class UsersService {
       await tx.deleteFrom('app_user').where('id', '=', userId).execute();
       await this.accounts.deleteAccount(userId);
     });
+    // Son jeton d'accès encore valide (5 min, mobile compris : ADR-0031) ne
+    // doit plus servir l'admission retenue : sa requête suivante est refusée.
+    this.forgetAdmission(userId);
   }
 }
 
