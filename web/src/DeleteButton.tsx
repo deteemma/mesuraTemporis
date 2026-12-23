@@ -3,7 +3,7 @@
 // dialogue qui annonce ce qui sera détruit, avec Annuler et Supprimer.
 // Partagé par les écrans Projets, Activités du Projet et Utilisateurs ; le
 // dialogue sert aussi à la désactivation d'un Fournisseur de connexion.
-import type { UiKey } from './i18n/dictionaries/fr';
+import type { UiKey } from '@app/shared';
 import { useEffect, useState } from 'react';
 import { useLanguage } from './i18n/i18n';
 import { useNotifyError } from './notifications';

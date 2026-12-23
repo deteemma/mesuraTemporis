@@ -65,12 +65,19 @@ pnpm dev:mobile   # Expo
 
 ### Mobile
 
-- Copier `mobile/.env.example` en `mobile/.env`.
-- **Mode connecté** : fonctionne dans Expo Go. Le téléphone doit joindre
-  l'adresse publique de l'application : `*.localhost` n'est joignable que depuis
-  le PC, donc il faut un serveur réel ou un tunnel.
-- **Mode hors ligne** (`EXPO_PUBLIC_HORS_LIGNE=true`) : PowerSync utilise un module
-  natif ; il faut un *development build* (`npx expo run:android`) au lieu d'Expo Go.
+Application Android en ligne seulement (ADR-0031) ; lire `mobile/AGENTS.md`.
+
+- Copier `mobile/.env.example` en `mobile/.env`. `EXPO_PUBLIC_API_URL` choisit le
+  serveur : `*.localhost` n'est joignable que depuis le PC, donc le téléphone ou
+  l'émulateur vise un serveur réel (la production, par exemple).
+- Deux applications cohabitent sur un téléphone (`mobile/app.config.ts`) :
+  « Mesura Temporis dev » (par défaut, `fr.socle_eagtasq.mesuratemporis.dev`),
+  qui charge le code du poste et affiche « version local », et « Mesura
+  Temporis » (`APP_VARIANT=production`, `fr.socle_eagtasq.mesuratemporis`),
+  l'APK diffusé.
+- « Mesura Temporis dev » est un *development build* : `pnpm --filter mobile
+  android` (`expo run:android`) la construit et l'installe, puis
+  `pnpm dev:mobile` sert le code.
 
 ## Publier et déployer
 

@@ -1,4 +1,4 @@
-import { ERROR_MESSAGES_FR, type ErrorCode } from '@app/shared';
+import { ERROR_MESSAGES_FR, type ErrorCode } from '../error-codes.js';
 
 // Dictionnaire de référence, repris de la source (ADR-0020).
 export const fr = {
@@ -120,6 +120,14 @@ export const fr = {
   CONFIRMER_DESACTIVATION: 'Désactiver {fournisseur} ? {nombre} Utilisateurs nés de ce fournisseur ne pourront plus se connecter.',
   CONFIRMER_DESACTIVATION_VOUS: 'Vous en faites partie : vous ne pourrez plus vous connecter par {fournisseur}.',
   BOUTON_DESACTIVER: 'Désactiver',
+  // Application mobile (ADR-0031).
+  MOBILE_ONGLET_SAISIE: 'Saisie',
+  MOBILE_BOUTON_SE_CONNECTER: 'Se connecter',
+  MOBILE_CONNEXION_ECHEC: 'La connexion a échoué.',
+  MOBILE_CONNEXION_REQUISE_TITRE: 'Connexion requise',
+  MOBILE_CONNEXION_REQUISE_MESSAGE: 'Mesura Temporis fonctionne uniquement en ligne. Vérifiez que le téléphone est connecté au réseau.',
+  MOBILE_SERVEUR_INJOIGNABLE: 'Le serveur de Mesura Temporis ne répond pas.',
+  BOUTON_REESSAYER: 'Réessayer',
 };
 
 export type UiKey = keyof typeof fr;

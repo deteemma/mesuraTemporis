@@ -9,7 +9,6 @@ import type { ErrorCode } from './error-codes.js';
 import type { HistoryPage } from './history.js';
 import type { MyProjectsSummary } from './my-projects.js';
 import type { Report } from './report.js';
-import type { ProjectRole } from './roles.js';
 
 const code = (value: ErrorCode) => ({ error: value });
 
@@ -237,22 +236,4 @@ export interface PublicConfigDto {
   webClientId: string;
   mobileClientId: string;
   powersyncUrl: string | null;
-}
-
-// --- Contrat de l'ancienne entité d'exemple, encore lu par le mobile ----------
-// Le mobile est hors périmètre et n'est pas modifié (#11) : ces types ne servent
-// qu'à sa compilation. Aucune route de l'API ne les produit plus. À retirer avec
-// la phase mobile.
-
-/** @deprecated Mobile seulement : personne ne renomme un Projet (#11). */
-export interface UpdateProjectInput {
-  name: string;
-}
-
-/** @deprecated Mobile seulement : remplacé par `ProjectSummaryDto`. */
-export interface ProjectDto {
-  id: string;
-  name: string;
-  createdAt: string;
-  myRole: ProjectRole;
 }

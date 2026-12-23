@@ -1,5 +1,13 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Mesura Temporis
+
+- ADR-0031 : Android seulement, en ligne seulement (aucune donnée métier sur le téléphone), sans compte Expo ni EAS.
+- Textes : uniquement les dictionnaires de `@app/shared` (`shared/src/i18n/`), communs avec le web ; jamais de texte en dur dans un écran. Un texte nouveau s'ajoute dans les quatre langues.
+- Variantes (`app.config.ts`) : « Mesura Temporis dev » par défaut, « Mesura Temporis » avec `APP_VARIANT=production`. L'identifiant `fr.socle_eagtasq.mesuratemporis` ne change jamais.
+- Navigation : trois onglets tenus dans `App.tsx` (pas d'Expo Router), comme l'application acta.
+- Construire « Mesura Temporis dev » : `npx expo prebuild --platform android --clean`, puis `cd android && ./gradlew assembleDebug` (`JAVA_HOME`, `ANDROID_HOME` posés). Émulateur du poste : `acta-essai`, lancé depuis la racine du dépôt.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

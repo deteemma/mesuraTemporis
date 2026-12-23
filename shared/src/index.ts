@@ -16,3 +16,5 @@ export * from './daily-summary.js';
 export * from './report-export.js';
 export * from './access-requests.js';
 export * from './identity-providers.js';
+export * from './i18n/translate.js';
+export type { UiKey } from './i18n/fr.js';

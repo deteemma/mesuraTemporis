@@ -1,15 +1,9 @@
-import type { CreateProjectInput, ProjectDto, UpdateProjectInput } from '@app/shared';
+import { ApiError } from './api-error';
 import { API_URL } from './config';
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
+/** Appels à l'API au nom de l'Utilisateur connecté ; les routes arrivent avec les onglets. */
 export function createApi(getToken: () => string) {
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const response = await fetch(`${API_URL}/api${path}`, {
@@ -24,14 +18,7 @@ export function createApi(getToken: () => string) {
     return (response.status === 204 ? undefined : await response.json()) as T;
   }
 
-  return {
-    listProjects: () => request<ProjectDto[]>('/projects'),
-    createProject: (input: CreateProjectInput) =>
-      request<ProjectDto>('/projects', { method: 'POST', body: JSON.stringify(input) }),
-    updateProject: (id: string, input: UpdateProjectInput) =>
-      request<ProjectDto>(`/projects/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
-    deleteProject: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),
-  };
+  return { request };
 }
 
 export type Api = ReturnType<typeof createApi>;

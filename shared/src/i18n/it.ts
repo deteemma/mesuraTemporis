@@ -1,5 +1,5 @@
-import type { ErrorCode } from '@app/shared';
-import type { UiKey } from './fr';
+import type { ErrorCode } from '../error-codes.js';
+import type { UiKey } from './fr.js';
 
 // Repris de la source (ADR-0020).
 export const it: Record<UiKey, string> = {
@@ -121,6 +121,13 @@ export const it: Record<UiKey, string> = {
   CONFIRMER_DESACTIVATION: 'Disattivare {fournisseur}? {nombre} utenti nati da questo fornitore non potranno più accedere.',
   CONFIRMER_DESACTIVATION_VOUS: 'Lei ne fa parte: non potrà più accedere con {fournisseur}.',
   BOUTON_DESACTIVER: 'Disattiva',
+  MOBILE_ONGLET_SAISIE: 'Registrazione',
+  MOBILE_BOUTON_SE_CONNECTER: 'Accedi',
+  MOBILE_CONNEXION_ECHEC: 'Accesso non riuscito.',
+  MOBILE_CONNEXION_REQUISE_TITRE: 'Connessione richiesta',
+  MOBILE_CONNEXION_REQUISE_MESSAGE: 'Mesura Temporis funziona solo online. Verifichi che il telefono sia connesso alla rete.',
+  MOBILE_SERVEUR_INJOIGNABLE: 'Il server di Mesura Temporis non risponde.',
+  BOUTON_REESSAYER: 'Riprova',
 };
 
 // Codes d'erreur (ADR-0021) : l'indexation par ErrorCode garantit, à la

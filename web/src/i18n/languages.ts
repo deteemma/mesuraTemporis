@@ -1,30 +1,29 @@
 // Langues de l'interface (ADR-0020). Sans React : la connexion Keycloak lit
-// aussi la langue courante, avant le premier rendu.
+// aussi la langue courante, avant le premier rendu. Les langues et leurs textes
+// viennent de @app/shared, communs au web et au mobile ; le web y ajoute les
+// drapeaux et la mémorisation dans le navigateur.
+import { type AvailableLanguage, isLanguage, type Language, LANGUAGES as SHARED_LANGUAGES, pickLanguage } from '@app/shared';
 
-export type Language = 'fr' | 'en' | 'de' | 'it';
+export type { Language };
 
-export interface AvailableLanguage {
-  code: Language;
-  /** Jamais traduit : « English » reste « English » quelle que soit la langue active. */
-  nativeName: string;
+export interface WebLanguage extends AvailableLanguage {
   /** Drapeau en SVG plutôt qu'en emoji : Android n'a pas les glyphes de drapeaux. */
   flagUrl: string;
 }
 
-export const LANGUAGES: AvailableLanguage[] = [
-  { code: 'fr', nativeName: 'Français', flagUrl: '/flags/fr.svg' },
-  { code: 'en', nativeName: 'English', flagUrl: '/flags/gb.svg' },
-  { code: 'de', nativeName: 'Deutsch', flagUrl: '/flags/de.svg' },
-  { code: 'it', nativeName: 'Italiano', flagUrl: '/flags/it.svg' },
-];
+const FLAG_URLS: Record<Language, string> = {
+  fr: '/flags/fr.svg',
+  en: '/flags/gb.svg',
+  de: '/flags/de.svg',
+  it: '/flags/it.svg',
+};
 
-export const DEFAULT_LANGUAGE: Language = 'fr';
+export const LANGUAGES: WebLanguage[] = SHARED_LANGUAGES.map((language) => ({
+  ...language,
+  flagUrl: FLAG_URLS[language.code],
+}));
 
 const STORAGE_KEY = 'mesuratemporis.langue';
-
-function isLanguage(value: string | null): value is Language {
-  return LANGUAGES.some((language) => language.code === value);
-}
 
 /** Langue mémorisée, sinon celle du navigateur si elle est proposée, sinon le français. */
 export function initialLanguage(): Language {
@@ -34,8 +33,7 @@ export function initialLanguage(): Language {
   } catch {
     // Stockage indisponible (navigation privée stricte) : on se rabat sur le navigateur.
   }
-  const browser = (navigator.language || '').slice(0, 2).toLowerCase();
-  return isLanguage(browser) ? browser : DEFAULT_LANGUAGE;
+  return pickLanguage(navigator.language);
 }
 
 export function storeLanguage(language: Language): void {
