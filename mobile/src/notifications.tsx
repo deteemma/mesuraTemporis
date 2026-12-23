@@ -1,11 +1,10 @@
 // Notification transitoire, comme sur le web : les messages s'empilent en bas
 // de l'écran et disparaissent seuls après un délai.
-import { type StartedTimerDto, type UiKey, formatTimeOfDay } from '@app/shared';
+import type { UiKey } from '@app/shared';
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ApiError } from './api-error';
+import { ApiError, isSessionEnded } from './api-error';
 import { useI18n } from './i18n';
-import { SessionExpiredError } from './session';
 import { colors } from './theme';
 
 /** Même délai que le web (web/src/notifications.tsx). */
@@ -73,7 +72,7 @@ export function useNotifyError(): (error: unknown) => void {
   return useCallback(
     (error: unknown) => {
       // Session coupée : l'écran de connexion revient de lui-même.
-      if (error instanceof SessionExpiredError || (error instanceof ApiError && error.status === 401)) return;
+      if (isSessionEnded(error)) return;
       if (error instanceof ApiError) notify(error.code ? t(error.code) : error.message);
       else notify(t('ERREUR_INTERNE'));
     },
@@ -85,19 +84,6 @@ export function useNotifyError(): (error: unknown) => void {
 export function useRefusalMessage(): (error: unknown, fallback: UiKey) => string {
   const { t } = useI18n();
   return useCallback((error, fallback) => (error instanceof ApiError && error.code ? t(error.code) : t(fallback)), [t]);
-}
-
-/** Signale le Chronomètre précédent arrêté par un démarrage, avec son heure d'arrêt. */
-export function useAnnouncePreviousTimer(): (started: StartedTimerDto) => void {
-  const notify = useNotify();
-  const { t } = useI18n();
-  return useCallback(
-    (started) => {
-      const previous = started.previousTimerStopped;
-      if (previous?.endedAt) notify(t('NOTIF_CHRONO_PRECEDENT_ARRETE', { heure: formatTimeOfDay(previous.endedAt) }));
-    },
-    [notify, t],
-  );
 }
 
 const styles = StyleSheet.create({

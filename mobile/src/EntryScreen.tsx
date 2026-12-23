@@ -9,6 +9,7 @@ import {
   type ActivityFieldAction,
   type ActivityFieldState,
   type ActivitySearchResultDto,
+  type EnteredRange,
   type ProjectSummaryDto,
   type StartTimerInput,
   type SuggestionContext,
@@ -23,14 +24,15 @@ import {
   reduceActivityField,
 } from '@app/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActivityNameField } from './ActivityNameField';
 import { api } from './api';
 import { ApiError, isSessionEnded } from './api-error';
 import { ChoiceField } from './ChoiceField';
-import { DateTimeInput } from './DateTimeInput';
+import { RangeInputs } from './RangeInputs';
 import { useI18n } from './i18n';
-import { useAnnouncePreviousTimer, useNotifyError, useRefusalMessage } from './notifications';
+import { useNotifyError, useRefusalMessage } from './notifications';
+import { useAnnouncePreviousTimer, useReloadOnForeground } from './timer-hooks';
 import { colors, fieldStyle, ui } from './theme';
 import { useOnce } from './use-once';
 
@@ -50,10 +52,7 @@ export function EntryScreen() {
 
   // Le Chronomètre a pu être démarré ou arrêté sur le web : tout est relu au
   // retour dans l'application, comme à l'ouverture de l'onglet.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => state === 'active' && reload());
-    return () => subscription.remove();
-  }, [reload]);
+  useReloadOnForeground(reload);
 
   // Projets où créer une Activité en démarrant : ceux où l'on est Affecté (tous pour l'Administrateur).
   useEffect(() => {
@@ -210,7 +209,7 @@ export function EntryScreen() {
       }
     });
   }
-  const setManualField = (name: 'startDate' | 'startTime' | 'endDate' | 'endTime') => (value: string) =>
+  const setManualField = (name: keyof EnteredRange, value: string) =>
     setManual((current) => ({ ...current, [name]: value }));
 
   const groups = useMemo(() => groupByActivity(entries), [entries]);
@@ -327,14 +326,7 @@ export function EntryScreen() {
               selectedId={manual.activityId || null}
               onChoose={(activityId) => setManual((current) => ({ ...current, activityId }))}
             />
-            <View style={ui.row}>
-              <DateTimeInput label={t('CHAMP_DATE_DEBUT')} placeholder={t('CHAMP_DATE_FORMAT')} value={manual.startDate} onChange={setManualField('startDate')} />
-              <DateTimeInput label={t('CHAMP_HEURE_DEBUT')} placeholder={t('CHAMP_HEURE_FORMAT')} value={manual.startTime} onChange={setManualField('startTime')} />
-            </View>
-            <View style={ui.row}>
-              <DateTimeInput label={t('CHAMP_DATE_FIN')} placeholder={t('CHAMP_DATE_FORMAT')} value={manual.endDate} onChange={setManualField('endDate')} />
-              <DateTimeInput label={t('CHAMP_HEURE_FIN')} placeholder={t('CHAMP_HEURE_FORMAT')} value={manual.endTime} onChange={setManualField('endTime')} />
-            </View>
+            <RangeInputs range={manual} onChange={setManualField} />
             <Pressable
               onPress={() => void addManual()}
               disabled={busy}

@@ -22,13 +22,14 @@ import {
   parseEnteredRange,
 } from '@app/shared';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { isSessionEnded } from './api-error';
-import { DateTimeInput } from './DateTimeInput';
+import { RangeInputs } from './RangeInputs';
 import { EntryLine, RelaunchButton } from './EntryLine';
 import { useI18n } from './i18n';
-import { useAnnouncePreviousTimer, useNotify, useNotifyError, useRefusalMessage } from './notifications';
+import { useNotify, useNotifyError, useRefusalMessage } from './notifications';
+import { useAnnouncePreviousTimer, useReloadOnForeground } from './timer-hooks';
 import { colors, ui } from './theme';
 import { useOnce } from './use-once';
 
@@ -61,11 +62,7 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
-  // Une Imputation a pu changer sur le web : tout est relu au retour dans l'application.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => state === 'active' && reload());
-    return () => subscription.remove();
-  }, [reload]);
+  useReloadOnForeground(reload);
 
   // Chronomètre (pour griser Relancer) et Journée en cours.
   const [timer, setTimer] = useState<TimerStatusDto['timer']>(null);
@@ -153,7 +150,7 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
 
   // --- « + Ajouter une plage » ---
   const [form, setForm] = useState<RangeForm | null>(null);
-  const setFormField = (name: keyof EnteredRange) => (value: string) =>
+  const setFormField = (name: keyof EnteredRange, value: string) =>
     setForm((current) => (current ? { ...current, [name]: value } : current));
 
   // Comme sur le web : un formulaire incomplet n'est pas envoyé ; une date ou une
@@ -252,14 +249,7 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
                   ))}
                   {formHere ? (
                     <View style={styles.form}>
-                      <View style={ui.row}>
-                        <DateTimeInput label={t('CHAMP_DATE_DEBUT')} placeholder={t('CHAMP_DATE_FORMAT')} value={form.startDate} onChange={setFormField('startDate')} />
-                        <DateTimeInput label={t('CHAMP_HEURE_DEBUT')} placeholder={t('CHAMP_HEURE_FORMAT')} value={form.startTime} onChange={setFormField('startTime')} />
-                      </View>
-                      <View style={ui.row}>
-                        <DateTimeInput label={t('CHAMP_DATE_FIN')} placeholder={t('CHAMP_DATE_FORMAT')} value={form.endDate} onChange={setFormField('endDate')} />
-                        <DateTimeInput label={t('CHAMP_HEURE_FIN')} placeholder={t('CHAMP_HEURE_FORMAT')} value={form.endTime} onChange={setFormField('endTime')} />
-                      </View>
+                      <RangeInputs range={form} onChange={setFormField} />
                       <View style={ui.row}>
                         <Pressable
                           onPress={() => void addRange()}
