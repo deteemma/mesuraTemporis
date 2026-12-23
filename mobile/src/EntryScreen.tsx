@@ -242,6 +242,8 @@ export function EntryScreen() {
         {timer ? (
           <>
             <ActivityNameField
+              // Un autre Chronomètre (démarré sur le web) referme un renommage resté ouvert.
+              key={timer.id}
               name={timer.activityName}
               textStyle={styles.heroTitle}
               onRename={(name) => rename(timer.projectId, timer.activityId, name)}
