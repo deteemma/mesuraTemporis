@@ -130,6 +130,7 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
+      "optionalClientScopes": [],
       "defaultClientScopes": ["web-origins", "service_account", "acr", "profile", "roles", "basic", "email", "kc-admin-api"]
     }
   ],

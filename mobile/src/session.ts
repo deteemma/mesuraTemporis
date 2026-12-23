@@ -18,7 +18,7 @@ let access: { token: string; expiresAt: number } | null = null;
 let renewing: Promise<string> | null = null;
 const listeners = new Set<() => void>();
 
-function set(next: KeptSession | null) {
+function setKept(next: KeptSession | null) {
   kept = next;
   for (const listener of listeners) listener();
 }
@@ -36,20 +36,22 @@ const expiresAt = (token: Pick<TokenResponse, 'expiresIn'>) => Date.now() + (tok
 export async function loadSession(mobileClientId: string): Promise<void> {
   clientId = mobileClientId;
   if (kept !== undefined) return;
-  set(await loadKeptSession());
+  setKept(await loadKeptSession());
 }
 
 /** Connexion réussie : elle est gardée sur le téléphone. */
 export async function startSession(next: KeptSession, token: TokenResponse): Promise<void> {
   await storeKeptSession(next);
   access = { token: token.accessToken, expiresAt: expiresAt(token) };
-  set(next);
+  setKept(next);
 }
 
 /** Déconnexion, ou session coupée par Keycloak : la connexion gardée est effacée. */
 export async function endSession(): Promise<void> {
   access = null;
-  set(null);
+  // Un renouvellement en vol appartient à la session close : la suivante n'en hérite pas.
+  renewing = null;
+  setKept(null);
   await eraseKeptSession();
 }
 
@@ -73,10 +75,13 @@ export async function getAccessToken(): Promise<string> {
  * comme celui d'un appel, sans rien effacer.
  */
 export function renewAccessToken(): Promise<string> {
-  renewing ??= renew().finally(() => {
-    renewing = null;
+  if (renewing) return renewing;
+  const current: Promise<string> = renew().finally(() => {
+    // Une déconnexion a pu lancer un autre renouvellement entre-temps : il reste en place.
+    if (renewing === current) renewing = null;
   });
-  return renewing;
+  renewing = current;
+  return current;
 }
 
 async function renew(): Promise<string> {
@@ -98,11 +103,12 @@ async function renew(): Promise<string> {
     };
     if (next.refreshToken !== current.refreshToken || next.idToken !== current.idToken) {
       await storeKeptSession(next);
-      set(next);
+      setKept(next);
     }
     return access.token;
   } catch (e) {
-    if (e instanceof TokenError && e.code === 'invalid_grant' && sameSession()) {
+    if (!sameSession()) throw new SessionExpiredError();
+    if (e instanceof TokenError && e.code === 'invalid_grant') {
       await endSession().catch(() => undefined);
       throw new SessionExpiredError();
     }

@@ -1,6 +1,7 @@
 // Admission par Demande d'accès (ADR-0028) : règles écrites une seule fois ici,
 // appliquées par l'API et reproduites par les politiques RLS.
 import type { ErrorCode } from './error-codes.js';
+import type { UiKey } from './i18n/fr.js';
 
 /**
  * Suite de la première requête d'un compte que l'application ne connaît pas
@@ -20,6 +21,12 @@ export function arrivalOf(identityProviders: readonly string[]): Arrival {
 
 /** État d'une Demande d'accès : en attente, ou refusée par un Administrateur. */
 export type AccessRequestStatus = 'pending' | 'refused';
+
+/** Textes de la seule page de la personne en attente ou refusée, communs au web et au mobile. */
+export const WAITING_PAGE_TEXTS: Record<AccessRequestStatus, { title: UiKey; message: UiKey }> = {
+  pending: { title: 'ATTENTE_TITRE', message: 'ATTENTE_MESSAGE' },
+  refused: { title: 'REFUS_TITRE', message: 'REFUS_MESSAGE' },
+};
 
 /**
  * Admission de la personne connectée : renvoyée par `GET /admission`. En

@@ -2,7 +2,7 @@
 // numéro de version, connexion, puis trois onglets en bas. En ligne seulement :
 // sans réseau, un message indique que la connexion est requise. Demande d'accès
 // en attente ou refusée : la page de son état seule, comme sur le web (ADR-0028).
-import type { AccessRequestStatus, AdmissionDto, PublicConfigDto, UiKey } from '@app/shared';
+import { type AccessRequestStatus, type AdmissionDto, type PublicConfigDto, type UiKey, WAITING_PAGE_TEXTS } from '@app/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -207,11 +207,6 @@ function SignedIn({ onLogout }: { onLogout: () => void }) {
   return <Tabs onLogout={onLogout} />;
 }
 
-const WAITING_TEXTS = {
-  pending: { title: 'ATTENTE_TITRE', message: 'ATTENTE_MESSAGE' },
-  refused: { title: 'REFUS_TITRE', message: 'REFUS_MESSAGE' },
-} as const;
-
 /** Page d'attente ou de refus (ADR-0028), mêmes textes que le web : Email et « Se déconnecter ». */
 function WaitingScreen({
   status,
@@ -228,9 +223,9 @@ function WaitingScreen({
       <Header />
       <View style={styles.center}>
         <Text style={styles.title} accessibilityRole="header">
-          {t(WAITING_TEXTS[status].title)}
+          {t(WAITING_PAGE_TEXTS[status].title)}
         </Text>
-        <Text style={styles.message}>{t(WAITING_TEXTS[status].message)}</Text>
+        <Text style={styles.message}>{t(WAITING_PAGE_TEXTS[status].message)}</Text>
         {email && <Text style={styles.email}>{t('ATTENTE_EMAIL', { email })}</Text>}
         <Pressable onPress={onLogout} accessibilityRole="button" style={styles.primary}>
           <Text style={styles.primaryText}>{t('NAV_DECONNEXION')}</Text>
