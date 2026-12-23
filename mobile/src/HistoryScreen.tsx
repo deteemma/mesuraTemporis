@@ -47,7 +47,7 @@ interface RangeForm extends ProjectActivity, EnteredRange {
 }
 
 interface HistoryScreenProps {
-  /** Un Chronomètre vient d'être relancé : l'application montre l'onglet Saisie. */
+  /** Un Chronomètre vient d'être relancé depuis une Journée précédente : l'application montre l'onglet Saisie. */
   onRelaunched: () => void;
 }
 
@@ -110,16 +110,20 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
 
   // Relancer : un Chronomètre démarre aujourd'hui sur le même Projet et la même
   // Activité ; l'Imputation d'origine reste inchangée, le Chronomètre en cours
-  // est arrêté et signalé. L'onglet Saisie montre ensuite le Chronomètre.
-  async function relaunch(pair: ProjectActivity) {
+  // est arrêté et signalé. Comme sur le web, l'écran reste en place quand on
+  // relance depuis la Journée en cours ; depuis une Journée précédente, il mène
+  // au Chronomètre (onglet Saisie), comme le web remonte jusqu'à lui.
+  async function relaunch(pair: ProjectActivity, showTimer: boolean) {
     await once(async () => {
+      let started = false;
       try {
         announcePrevious(await api.startTimer({ projectId: pair.projectId, activityId: pair.activityId }));
-        onRelaunched();
+        started = true;
       } catch (error) {
         notifyError(error);
-        reload();
       }
+      if (started && showTimer) onRelaunched();
+      else reload();
     });
   }
 
@@ -201,7 +205,7 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
                   disabled={busy}
                   running={isRunning(entry)}
                   onEditTime={(field, time) => editTime(entry, field, time)}
-                  onRelaunch={() => void relaunch(entry)}
+                  onRelaunch={() => void relaunch(entry, false)}
                   onRemove={() => void remove(entry.id)}
                 />
               ))}
@@ -236,7 +240,7 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
                   group={group}
                   open={expanded.has(key)}
                   onToggle={() => toggle(key)}
-                  action={<RelaunchButton disabled={busy || isRunning(group)} onPress={() => void relaunch(group)} />}
+                  action={<RelaunchButton disabled={busy || isRunning(group)} onPress={() => void relaunch(group, true)} />}
                 >
                   {group.entries.map((entry) => (
                     <EntryLine
