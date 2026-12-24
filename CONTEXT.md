@@ -9,7 +9,7 @@ les identifiants de code en anglais.
 - **Objectif** : mesurer le temps consommé par chaque Utilisateur sur les Activités des Projets, et en produire des Rapports. Conversion à l'identique de l'application `mesureTemporisMP` ; chaque écart est une décision tracée (ADR 0012+ ou spécification de conversion).
 - **Utilisateurs visés** : les membres d'une équipe qui saisissent leur temps, et les Administrateurs qui gèrent comptes, Projets et équipes.
 - **Entité partagée** : Projet / `project` (son équipe : `project_member`).
-- **Mobile** : phase ultérieure. La conversion de `mesureTemporisMP` est web seule.
+- **Mobile** : application Android en ligne (ADR-0031) : Saisie, Historique et Mes projets ; l'administration et le Rapport restent sur le web. La conversion de `mesureTemporisMP` est web seule.
 - **Hors ligne sur mobile** : plus tard, après la phase mobile en ligne.
 - **Données présentes sur le téléphone** : à préciser avec la phase hors ligne.
 
@@ -56,6 +56,7 @@ les identifiants de code en anglais.
 | Rapport | — | Agrégation des Durées des Imputations terminées sur une plage de Journées (bornes incluses), groupée par Journée puis par Utilisateur, Projet et Activité ; consultable à l'écran ou exportable en Excel. | Synthèse, résumé, export |
 | Synthèse journalière | `daily summary` | Durées des Imputations terminées de l'Utilisateur courant sur une Journée, groupées par Projet et Activité, avec leur total ; exposée par l'API seulement, sans écran. | Rapport journalier |
 | Mes projets | — | Écran listant, pour l'Utilisateur courant, les Projets et Activités où il a au moins une Imputation terminée (une Durée totale de 00:00:00 reste affichée, ADR-0016). | Mes temps |
+| Dernier APK publié | — | Fichier d'installation de l'application Android le plus récent déposé sur le serveur, avec son numéro de version. Ce numéro peut être inférieur à celui du web. | Version mobile, mise à jour |
 | Code d'erreur | — | Identifiant stable d'un refus du serveur, traduit par l'interface (ex. `IMPUTATION_FIN_AVANT_DEBUT`). | Message d'erreur |
 
 ### Rôles hérités du socle (jamais attribués)
