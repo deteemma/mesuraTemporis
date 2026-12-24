@@ -163,9 +163,80 @@ Un compte créé par un Administrateur se connecte uniquement par Login et mot d
 passe. Ces réglages (ADR-0024, ADR-0028) sont livrés dans le realm : rien à
 configurer dans Keycloak.
 
+## 7. APK du mobile (Android)
+
+Les Utilisateurs installent Mesura Temporis sur Android à partir d'un APK. Cet
+APK ne parle qu'au serveur de production
+`https://mesuratemporis.socle-eagtasq.fr` (ADR-0031). Il se construit sur le
+poste de développement Windows, sans compte Expo ni EAS. Outils du poste :
+`mobile/AGENTS.md`.
+
+**À faire seulement pour une version qui change le mobile** (code de `mobile/`,
+ou de `shared/` qu'il utilise). L'APK porte le numéro de la version déployée
+par `deployer.sh` : son numéro peut donc être inférieur à celui du web.
+
+### 7.1 Construire l'APK
+
+Sur le poste de développement, dans Git Bash, une fois la version validée :
+
+1. Construire l'APK avec le numéro de la version à déployer, sans le « v »
+   (environ un quart d'heure) :
+
+   ```bash
+   bash scripts/construire-apk.sh 1.4.0
+   ```
+
+   Le script signe l'APK avec la clé de signature (7.2) et y grave le numéro.
+   Il s'arrête si la clé manque, si le numéro n'est pas de la forme `X.Y.Z`
+   (Y et Z sous 100), si l'identifiant obtenu n'est pas
+   `fr.socle_eagtasq.mesuratemporis`, si la signature n'est pas celle de la
+   clé, ou si l'APK ne démarre pas sur l'émulateur Android du poste. L'APK sort
+   dans `mobile/android/app/build/outputs/apk/release/app-release.apk`, avec à
+   côté une capture de son écran d'accueil (`ecran-accueil.png`).
+2. La responsable fonctionnelle installe cet APK sur un téléphone Android et le
+   valide avant le déploiement. Copie sur le téléphone branché en USB, en mode
+   « Transfert de fichiers » (outil PowerShell) :
+   `& scripts\copier-apk-telephone.ps1 -Apk mobile\android\app\build\outputs\apk\release\app-release.apk -Name mesuratemporis.apk`.
+   Sur le téléphone : « Gestionnaire de fichiers » > Download >
+   `mesuratemporis.apk`, autoriser l'installation depuis cette source, installer.
+
+Après une construction de l'APK, `mobile/android/` est celui de l'APK. Pour
+revenir à l'application de développement « Mesura Temporis dev » :
+`cd mobile && pnpm exec expo prebuild --platform android --clean`.
+
+Un APK défectueux se corrige par un nouvel APK, avec un numéro plus élevé.
+
+### 7.2 Clé de signature
+
+Android n'installe une nouvelle version par-dessus l'ancienne que si elle est
+signée par **la même clé**. Cette clé est propre à Mesura Temporis. Elle est
+créée une seule fois, sur le poste de développement, hors du dépôt :
+
+```bash
+bash scripts/construire-apk.sh --creer-cle
+```
+
+Elle est rangée dans `%USERPROFILE%\.mesuratemporis-mobile\` (ou dans
+`$MESURATEMPORIS_CLE_DIR`, jamais dans le dépôt : le script le refuse) :
+- `mesuratemporis-release.p12` : la clé ;
+- `signature.properties` : son mot de passe et son alias.
+
+**Sauvegarde, par la responsable fonctionnelle**, aussitôt après la création :
+dans son gestionnaire de mots de passe, une entrée « Clé de signature Mesura
+Temporis mobile » qui contient le mot de passe (ligne `storePassword` de
+`signature.properties`), l'alias (`mesuratemporis`) et le fichier
+`mesuratemporis-release.p12` en pièce jointe. Pour un nouveau poste, recopier
+les deux fichiers dans `%USERPROFILE%\.mesuratemporis-mobile\`.
+
+Ne jamais relancer `--creer-cle` si la clé existe (le script refuse de la
+remplacer). **Une clé perdue** empêche de mettre à jour l'application : chaque
+Utilisateur devrait désinstaller Mesura Temporis avant d'installer la nouvelle
+version.
+
 ## Mettre à jour
 
 Pour chaque nouvelle version : `APPLICATIONS_DIR=/opt/applications ./deployer.sh monappli <version>`.
+Si la version change le mobile, construire aussi l'APK (§ 7).
 Si `keycloak/realm.json` a changé dans la version, recopiez-le dans le socle et
 réappliquez-le. Le realm existe déjà : le Compte initial n'est pas réappliqué,
 qu'il ait été supprimé ou non.
