@@ -20,6 +20,9 @@ VERSION="$3"
 SSH="${SSH:-ssh}"
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 APK="$RACINE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+# Noms lus par l'API (api/src/health/latest-apk.ts).
+FICHIER_APK='mesuratemporis.apk'
+FICHIER_NUMERO='version.txt'
 
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version invalide : attendu X.Y.Z (ex. 1.4.0)." >&2; exit 1; }
 [[ "$APPLICATION" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Nom d'application invalide : $APPLICATION" >&2; exit 1; }
@@ -44,9 +47,9 @@ base64 -w0 "$APK" | "$SSH" -o BatchMode=yes "$HOTE" "set -e
   D=\"$DOSSIER\"
   mkdir -p \"\$D\"
   [ -w \"\$D\" ] || { echo \"\$D n'est pas modifiable par \$(whoami) (créé par Docker ?) : sudo chown \$(whoami): \$D\" >&2; exit 1; }
-  base64 -d > \"\$D/mesuratemporis.apk.part\"
-  [ \"\$(sha256sum \"\$D/mesuratemporis.apk.part\" | cut -d' ' -f1)\" = $EMPREINTE ] || { rm -f \"\$D/mesuratemporis.apk.part\"; echo 'APK altéré pendant le transfert.' >&2; exit 1; }
-  mv \"\$D/mesuratemporis.apk.part\" \"\$D/mesuratemporis.apk\"
-  echo $VERSION > \"\$D/version.txt.part\"
-  mv \"\$D/version.txt.part\" \"\$D/version.txt\"
-  echo \"• \$(cat \"\$D/version.txt\") publié dans \$D\""
+  base64 -d > \"\$D/$FICHIER_APK.part\"
+  [ \"\$(sha256sum \"\$D/$FICHIER_APK.part\" | cut -d' ' -f1)\" = $EMPREINTE ] || { rm -f \"\$D/$FICHIER_APK.part\"; echo 'APK altéré pendant le transfert.' >&2; exit 1; }
+  mv \"\$D/$FICHIER_APK.part\" \"\$D/$FICHIER_APK\"
+  echo $VERSION > \"\$D/$FICHIER_NUMERO.part\"
+  mv \"\$D/$FICHIER_NUMERO.part\" \"\$D/$FICHIER_NUMERO\"
+  echo \"• \$(cat \"\$D/$FICHIER_NUMERO\") publié dans \$D\""

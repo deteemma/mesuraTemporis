@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { latestApkFile, readLatestApkVersion } from './latest-apk.js';
@@ -31,6 +31,16 @@ test('APK à télécharger : mesuratemporis.apk du dossier, dès qu’il est dé
     assert.equal(await latestApkFile(dir), null);
     await writeFile(join(dir, 'mesuratemporis.apk'), 'PK');
     assert.deepEqual(await latestApkFile(dir), { path: join(dir, 'mesuratemporis.apk'), size: 2 });
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('version.txt illisible (ici un dossier) : aucun APK publié, sans faire échouer /api/config', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'apk-'));
+  try {
+    await mkdir(join(dir, 'version.txt'));
+    assert.equal(await readLatestApkVersion(dir), null);
   } finally {
     await rm(dir, { recursive: true });
   }
