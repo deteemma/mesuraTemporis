@@ -26,14 +26,22 @@ RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 
 outil_java() { echo "${JAVA_HOME:?JAVA_HOME absent (mobile/AGENTS.md)}/bin/$1"; }
 
+# Chemin absolu, même pour un dossier pas encore créé : résolu depuis son plus
+# proche parent existant, en minuscules (Windows ignore la casse).
+chemin_absolu() {
+  local dossier="$1" suite=""
+  until [ -d "$dossier" ]; do suite="/$(basename "$dossier")$suite"; dossier="$(dirname "$dossier")"; done
+  echo "$(cd "$dossier" && pwd)$suite" | tr 'A-Z' 'a-z'
+}
 # Jamais de clé dans le dépôt : il serait publié avec elle.
-CLE_DIR_ABSOLU="$(cd "$(dirname "$CLE_DIR")" 2>/dev/null && pwd)/$(basename "$CLE_DIR")"
-case "$CLE_DIR_ABSOLU/" in
-  "$RACINE"/*) echo "La clé doit rester hors du dépôt ($CLE_DIR est dans $RACINE)." >&2; exit 1 ;;
+case "$(chemin_absolu "$CLE_DIR")/" in
+  "$(chemin_absolu "$RACINE")"/*) echo "La clé doit rester hors du dépôt ($CLE_DIR est dans $RACINE)." >&2; exit 1 ;;
 esac
 
 if [ "$1" = "--creer-cle" ]; then
-  [ ! -e "$CLE" ] || { echo "La clé existe déjà : $CLE. Ne jamais la remplacer (INSTALL.md)." >&2; exit 1; }
+  for FICHIER in "$CLE" "$PROPRIETES"; do
+    [ ! -e "$FICHIER" ] || { echo "La clé existe déjà : $FICHIER. Ne jamais la remplacer (INSTALL.md)." >&2; exit 1; }
+  done
   mkdir -p "$CLE_DIR"
   MOT_DE_PASSE="$(openssl rand -base64 24 | tr -d '/+=')"
   # PKCS12 : un seul mot de passe pour le magasin et la clé. 10 000 jours, soit plus de 27 ans.
@@ -50,7 +58,9 @@ if [ "$1" = "--creer-cle" ]; then
 fi
 
 VERSION="$1"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version invalide : attendu X.Y.Z (ex. 1.4.0)." >&2; exit 1; }
+# Y et Z sous 100 : le code de version Android vaut X×10000 + Y×100 + Z (mobile/app.config.ts).
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] ||
+  { echo "Version invalide : attendu X.Y.Z, Y et Z sous 100 (ex. 1.4.0)." >&2; exit 1; }
 [ -f "$CLE" ] && [ -f "$PROPRIETES" ] || {
   echo "Clé de signature introuvable dans $CLE_DIR : la restaurer depuis la sauvegarde (INSTALL.md)." >&2
   exit 1

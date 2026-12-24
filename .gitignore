@@ -9,3 +9,6 @@ mobile/ios/
 mobile/android/
 .vite/
 coverage/
+# Clé de signature de l APK : toujours hors du dépôt (INSTALL.md § 7.2)
+*.p12
+signature.properties
