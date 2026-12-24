@@ -173,9 +173,14 @@ poste de développement Windows, sans compte Expo ni EAS. Outils du poste :
 
 **À faire seulement pour une version qui change le mobile** (code de `mobile/`,
 ou de `shared/` qu'il utilise). L'APK porte le numéro de la version déployée
-par `deployer.sh` : son numéro peut donc être inférieur à celui du web.
+par `deployer.sh` : son numéro peut donc être inférieur à celui du web. Les
+Utilisateurs le téléchargent à l'adresse publique fixe
+`https://mesuratemporis.socle-eagtasq.fr/mobile/mesuratemporis.apk`, que la
+responsable fonctionnelle leur transmet (le web n'y fait aucun lien). Le mobile
+annonce une nouvelle version quand le Dernier APK publié a un numéro plus élevé
+que le sien (ADR-0031).
 
-### 7.1 Construire l'APK
+### 7.1 Construire et déposer l'APK
 
 Sur le poste de développement, dans Git Bash, une fois la version validée :
 
@@ -199,11 +204,32 @@ Sur le poste de développement, dans Git Bash, une fois la version validée :
    `& scripts\copier-apk-telephone.ps1 -Apk mobile\android\app\build\outputs\apk\release\app-release.apk -Name mesuratemporis.apk`.
    Sur le téléphone : « Gestionnaire de fichiers » > Download >
    `mesuratemporis.apk`, autoriser l'installation depuis cette source, installer.
+3. Déployer la version (§ 4), puis déposer l'APK et son numéro sur le serveur,
+   avec le client OpenSSH de Windows (celui de Git Bash est refusé par le
+   serveur) :
+
+   ```bash
+   SSH=/c/Windows/System32/OpenSSH/ssh.exe bash scripts/publier-apk.sh <hôte ssh> monappli 1.4.0
+   ```
+
+   Le script relit dans l'APK son identifiant et son numéro, et s'arrête s'ils
+   ne sont pas `fr.socle_eagtasq.mesuratemporis` et le numéro donné. Il dépose
+   ensuite dans `/opt/applications/monappli/apk/` l'APK
+   (`mesuratemporis.apk`), puis son numéro (`version.txt`), et vérifie que
+   l'APK n'a pas été altéré pendant le transfert. Ce dossier est hors de l'image
+   et n'appartient pas au dépôt Git : il est conservé d'un déploiement à
+   l'autre. L'API le lit à chaque demande, sans redémarrage.
+4. Vérifier : `https://mesuratemporis.socle-eagtasq.fr/mobile/mesuratemporis.apk`
+   se télécharge sans connexion, et
+   `https://mesuratemporis.socle-eagtasq.fr/api/config` donne
+   `"latestApkVersion":"1.4.0"`. Tant qu'aucun APK n'est déposé, l'adresse de
+   l'APK répond « Aucun APK publié. » (erreur 404) et le mobile n'annonce rien.
 
 Après une construction de l'APK, `mobile/android/` est celui de l'APK. Pour
 revenir à l'application de développement « Mesura Temporis dev » :
 `cd mobile && pnpm exec expo prebuild --platform android --clean`.
 
+Redéployer une version plus ancienne du serveur ne touche pas à l'APK publié.
 Un APK défectueux se corrige par un nouvel APK, avec un numéro plus élevé.
 
 ### 7.2 Clé de signature
@@ -236,7 +262,8 @@ version.
 ## Mettre à jour
 
 Pour chaque nouvelle version : `APPLICATIONS_DIR=/opt/applications ./deployer.sh monappli <version>`.
-Si la version change le mobile, construire aussi l'APK (§ 7).
+Si la version change le mobile, construire l'APK avant le déploiement, puis le
+déposer sur le serveur après (§ 7.1).
 Si `keycloak/realm.json` a changé dans la version, recopiez-le dans le socle et
 réappliquez-le. Le realm existe déjà : le Compte initial n'est pas réappliqué,
 qu'il ait été supprimé ou non.

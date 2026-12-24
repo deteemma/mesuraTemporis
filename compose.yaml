@@ -39,6 +39,10 @@ services:
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
       NODE_OPTIONS: --max-old-space-size=256
+    # Dernier APK publié et son numéro (version.txt), hors de l'image et conservés
+    # d'un déploiement à l'autre (ADR-0031). Dossier vide : aucun APK publié.
+    volumes:
+      - ./apk:/app/apk:ro
     depends_on:
       migrations:
         condition: service_completed_successfully

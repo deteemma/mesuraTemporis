@@ -24,6 +24,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: optional(z.string()),
   MICROSOFT_CLIENT_ID: optional(z.string()),
   WEB_DIST_DIR: z.string().optional(),
+  // Dossier du Dernier APK publié, monté par compose.yaml hors de l'image (ADR-0031).
+  APK_DIR: optional(z.string()),
   COMPOSE_PROFILES: z.string().default(''),
 });
 
@@ -48,6 +50,8 @@ export class AppConfig {
   /** Fournisseurs de connexion dont les identifiants sont dans .env ; les autres sont « non configurés ». */
   readonly configuredIdentityProviders: ReadonlySet<IdentityProviderAlias>;
   readonly webDistDir: string | undefined;
+  /** Dossier du Dernier APK publié et de son numéro ; absent : aucun APK publié. */
+  readonly apkDir: string | undefined;
   readonly offlineMobile: boolean;
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
@@ -73,6 +77,7 @@ export class AppConfig {
     };
     this.configuredIdentityProviders = new Set(IDENTITY_PROVIDERS.filter((alias) => clientIds[alias]));
     this.webDistDir = parsed.WEB_DIST_DIR;
+    this.apkDir = parsed.APK_DIR;
     this.offlineMobile = parsed.COMPOSE_PROFILES.split(',').includes('mobile-hors-ligne');
   }
 }

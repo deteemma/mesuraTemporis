@@ -236,4 +236,6 @@ export interface PublicConfigDto {
   webClientId: string;
   mobileClientId: string;
   powersyncUrl: string | null;
+  /** Numéro du Dernier APK publié (ADR-0031), distinct de celui du serveur ; null : aucun APK publié. */
+  latestApkVersion: string | null;
 }

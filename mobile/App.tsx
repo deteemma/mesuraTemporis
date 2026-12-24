@@ -2,14 +2,21 @@
 // numéro de version, connexion, puis trois onglets en bas. En ligne seulement :
 // sans réseau, un message indique que la connexion est requise. Demande d'accès
 // en attente ou refusée : la page de son état seule, comme sur le web (ADR-0028).
-import { type AccessRequestStatus, type AdmissionDto, type PublicConfigDto, type UiKey, WAITING_PAGE_TEXTS } from '@app/shared';
+import {
+  type AccessRequestStatus,
+  type AdmissionDto,
+  newMobileVersion,
+  type PublicConfigDto,
+  type UiKey,
+  WAITING_PAGE_TEXTS,
+} from '@app/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { api } from './src/api';
 import { useLogin } from './src/auth';
-import { APP_VERSION, fetchPublicConfig } from './src/config';
+import { APK_URL, APP_VERSION, fetchPublicConfig } from './src/config';
 import { I18nProvider, LanguageSelector, useI18n } from './src/i18n';
 import { EntryScreen } from './src/EntryScreen';
 import { HistoryScreen } from './src/HistoryScreen';
@@ -65,9 +72,12 @@ function Root() {
     };
   }, [online, missing, attempt]);
 
+  const newVersion = newMobileVersion({ installed: APP_VERSION, latest: config?.latestApkVersion, online });
+
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
+      {newVersion && <NewVersionNotice version={newVersion} />}
       {online === false ? (
         <>
           <Header />
@@ -102,6 +112,22 @@ function Header({ onLogout }: { onLogout?: () => void }) {
           </Pressable>
         )}
       </View>
+    </View>
+  );
+}
+
+/**
+ * Annonce d'un Dernier APK publié plus récent que l'application (ADR-0031) :
+ * un lien vers l'APK, rien n'est bloqué.
+ */
+function NewVersionNotice({ version }: { version: string }) {
+  const { t } = useI18n();
+  return (
+    <View style={styles.notice} accessibilityLiveRegion="polite">
+      <Text style={styles.noticeText}>{t('MOBILE_NOUVELLE_VERSION', { numero: version })}</Text>
+      <Pressable onPress={() => void Linking.openURL(APK_URL)} accessibilityRole="link" hitSlop={8}>
+        <Text style={styles.noticeLink}>{t('MOBILE_TELECHARGER')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -277,6 +303,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   grow: { flex: 1, padding: 16 },
   header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.accentSoft,
+  },
+  noticeText: { flex: 1, color: colors.text, fontSize: 14 },
+  noticeLink: { color: colors.accent, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   version: { alignSelf: 'flex-end', color: colors.textMuted, fontSize: 12 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   appName: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '600' },

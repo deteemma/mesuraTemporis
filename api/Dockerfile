@@ -22,8 +22,10 @@ RUN pnpm --filter @app/shared build \
  && cp -r web/dist /out/web
 
 FROM node:24.22.1-alpine
+# APK_DIR : dossier du Dernier APK publié, monté par compose.yaml (ADR-0031).
 ENV NODE_ENV=production \
-    WEB_DIST_DIR=/app/web
+    WEB_DIST_DIR=/app/web \
+    APK_DIR=/app/apk
 WORKDIR /app
 COPY --from=build /out /app/api-pkg
 RUN mv /app/api-pkg/web /app/web \

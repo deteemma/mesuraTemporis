@@ -3,6 +3,8 @@ dist/
 .env
 *.log
 sauvegardes/
+# Dernier APK publié, déposé sur le serveur par scripts/publier-apk.sh (ADR-0031)
+/apk/
 # Expo
 mobile/.expo/
 mobile/ios/

@@ -127,6 +127,8 @@ export const en: Record<UiKey, string> = {
   MOBILE_CONNEXION_REQUISE_TITRE: 'Connection required',
   MOBILE_CONNEXION_REQUISE_MESSAGE: 'Mesura Temporis only works online. Check that the phone is connected to the network.',
   MOBILE_SERVEUR_INJOIGNABLE: 'The Mesura Temporis server is not responding.',
+  MOBILE_NOUVELLE_VERSION: 'A new version of Mesura Temporis is available ({numero}).',
+  MOBILE_TELECHARGER: 'Download',
   BOUTON_REESSAYER: 'Try again',
 };
 

@@ -64,6 +64,9 @@ if ! docker compose run --rm migrations; then
 fi
 
 etape "3/3 Démarrage"
+# Dossier du Dernier APK publié (ADR-0031), jamais touché ici : créé par l'utilisateur
+# du déploiement pour que scripts/publier-apk.sh puisse y écrire (Docker le créerait en root).
+mkdir -p apk
 docker compose up -d --remove-orphans
 for _ in $(seq 1 30); do
   ETAT="$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q api)" 2>/dev/null || true)"

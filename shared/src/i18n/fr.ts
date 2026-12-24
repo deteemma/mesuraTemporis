@@ -127,6 +127,8 @@ export const fr = {
   MOBILE_CONNEXION_REQUISE_TITRE: 'Connexion requise',
   MOBILE_CONNEXION_REQUISE_MESSAGE: 'Mesura Temporis fonctionne uniquement en ligne. Vérifiez que le téléphone est connecté au réseau.',
   MOBILE_SERVEUR_INJOIGNABLE: 'Le serveur de Mesura Temporis ne répond pas.',
+  MOBILE_NOUVELLE_VERSION: 'Une nouvelle version de Mesura Temporis est disponible ({numero}).',
+  MOBILE_TELECHARGER: 'Télécharger',
   BOUTON_REESSAYER: 'Réessayer',
 };
 
