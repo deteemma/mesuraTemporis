@@ -350,7 +350,7 @@ function Group({
             <Text style={ui.muted}>{first.projectName}</Text>
           </View>
         </Pressable>
-        <View style={styles.groupSummary}>
+        <View style={[ui.groupSummary, styles.underName]}>
           <Text style={ui.badge}>{formatSeconds(group.totalSeconds)}</Text>
           <Text style={ui.muted}>({group.entries.length})</Text>
           <View style={ui.grow} />
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   group: { gap: 4 },
   groupToggle: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 48, paddingTop: 4 },
   // Aligné sous le nom : largeur du chevron (16) et écart (8).
-  groupSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 24 },
+  underName: { paddingLeft: 24 },
   chevron: { color: colors.textMuted, fontSize: 16, width: 16 },
   entries: { paddingLeft: 24, gap: 4 },
   form: { gap: 8 },

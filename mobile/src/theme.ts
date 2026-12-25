@@ -50,8 +50,9 @@ export const ui = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   grow: { flex: 1 },
   error: { color: colors.danger, fontSize: 14 },
-  group: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   groupInfo: { flex: 1, gap: 2 },
+  /** Sous le nom d'un groupe : Durée, nombre d'Imputations, action éventuelle. */
+  groupSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   groupActivity: { color: colors.text, fontSize: 16, fontWeight: '600' },
   badge: {
     color: colors.accent,

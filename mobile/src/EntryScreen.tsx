@@ -353,17 +353,17 @@ export function EntryScreen() {
         {groups.map((group) => {
           const first = group.entries[0]!;
           return (
-            <View key={group.key} style={ui.group}>
-              <View style={ui.groupInfo}>
-                <ActivityNameField
-                  name={first.activityName}
-                  textStyle={ui.groupActivity}
-                  onRename={(name) => rename(first.projectId, first.activityId, name)}
-                />
-                <Text style={ui.muted}>{first.projectName}</Text>
+            <View key={group.key} style={styles.group}>
+              <ActivityNameField
+                name={first.activityName}
+                textStyle={ui.groupActivity}
+                onRename={(name) => rename(first.projectId, first.activityId, name)}
+              />
+              <Text style={ui.muted}>{first.projectName}</Text>
+              <View style={ui.groupSummary}>
+                <Text style={ui.badge}>{formatSeconds(group.totalSeconds)}</Text>
+                <Text style={ui.muted}>({group.entries.length})</Text>
               </View>
-              <Text style={ui.muted}>({group.entries.length})</Text>
-              <Text style={ui.badge}>{formatSeconds(group.totalSeconds)}</Text>
             </View>
           );
         })}
@@ -376,6 +376,7 @@ const styles = StyleSheet.create({
   cardActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   heroTitle: { color: colors.text, fontSize: 18, fontWeight: '600' },
   counter: { color: colors.accent, fontSize: 32, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  group: { gap: 2 },
   suggestions: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 8 },
   suggestion: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
   suggestionText: { color: colors.text, fontSize: 15 },

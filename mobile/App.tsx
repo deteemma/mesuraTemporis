@@ -12,7 +12,7 @@ import {
 } from '@app/shared';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { api } from './src/api';
 import { useLogin } from './src/auth';
@@ -77,20 +77,23 @@ function Root() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      {newVersion && <NewVersionNotice version={newVersion} />}
-      {online === false ? (
-        <>
-          <Header />
-          <ConnectionRequired />
-        </>
-      ) : config ? (
-        <Main config={config} />
-      ) : (
-        <>
-          <Header />
-          {configFailed ? <ServerUnreachable onRetry={retry} /> : <ActivityIndicator style={styles.grow} />}
-        </>
-      )}
+      {/* Android ne réduit plus l'écran pour le clavier : sans cette marge, il couvrirait le champ en cours de saisie. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.keyboard}>
+        {newVersion && <NewVersionNotice version={newVersion} />}
+        {online === false ? (
+          <>
+            <Header />
+            <ConnectionRequired />
+          </>
+        ) : config ? (
+          <Main config={config} />
+        ) : (
+          <>
+            <Header />
+            {configFailed ? <ServerUnreachable onRetry={retry} /> : <ActivityIndicator style={styles.grow} />}
+          </>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -301,6 +304,7 @@ function Tabs({ onLogout }: { onLogout: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  keyboard: { flex: 1 },
   grow: { flex: 1, padding: 16 },
   header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
   notice: {

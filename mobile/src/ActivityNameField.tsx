@@ -1,6 +1,6 @@
 // Renommage d'une Activité sur place (ADR-0015), comme sur le web : toucher le
 // nom l'ouvre ; « Terminé » au clavier ou la sortie du champ enregistre ; un nom
-// vide annule. Un refus (ex. nom déjà pris) laisse le champ ouvert avec son message.
+// vide annule. Le champ s'agrandit pour montrer le nom entier. Un refus (ex. nom déjà pris) laisse le champ ouvert avec son message.
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextStyle } from 'react-native';
 import { useI18n } from './i18n';
@@ -62,11 +62,15 @@ export function ActivityNameField({ name, textStyle, onRename }: ActivityNameFie
   return (
     <>
       <TextInput
-        style={fieldStyle}
+        style={[fieldStyle, styles.input]}
         accessibilityLabel={t('ARIA_RENOMMER_ACTIVITE')}
         autoFocus
         value={value}
-        onChangeText={setValue}
+        // Un nom tient sur une ligne : un retour collé devient une espace.
+        onChangeText={(text) => setValue(text.replace(/[\r\n]+/g, ' '))}
+        // Plusieurs lignes à l'écran, mais « Terminé » enregistre au lieu d'aller à la ligne.
+        multiline
+        submitBehavior="blurAndSubmit"
         returnKeyType="done"
         onSubmitEditing={() => void confirm()}
         onBlur={() => void confirm()}
@@ -81,5 +85,6 @@ export function ActivityNameField({ name, textStyle, onRename }: ActivityNameFie
 }
 
 const styles = StyleSheet.create({
+  input: { paddingVertical: 12 },
   error: { color: colors.danger, fontSize: 14 },
 });
