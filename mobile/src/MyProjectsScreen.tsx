@@ -2,7 +2,8 @@
 // (web/src/pages/MyProjectsPage.tsx). Total général, puis une carte par Projet
 // avec sa Durée totale et celles de ses Activités, en hh:mm:ss. Le calcul
 // (affectation, Chronomètre en cours exclu, ordre) est fait par l'API avec
-// `shared/` : l'écran n'affiche que ce qu'elle renvoie.
+// `shared/` : l'écran n'affiche que ce qu'elle renvoie. Comme dans l'Historique,
+// les noms prennent toute la largeur et la Durée totale est dessous.
 import { type MyProjectsDto, formatSeconds } from '@app/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -47,16 +48,16 @@ export function MyProjectsScreen() {
 
           {summary.projects.map((project) => (
             <View key={project.projectId} style={ui.card}>
-              <View style={ui.group}>
-                <Text style={[ui.subtitle, ui.grow]} accessibilityRole="header">
+              <View style={styles.named}>
+                <Text style={ui.subtitle} accessibilityRole="header">
                   {project.projectName}
                 </Text>
                 <Text style={ui.badge}>{formatSeconds(project.totalSeconds)}</Text>
               </View>
 
               {project.activities.map((activity) => (
-                <View key={activity.activityId} style={[ui.group, styles.activity]}>
-                  <Text style={[styles.activityName, ui.grow]}>{activity.activityName}</Text>
+                <View key={activity.activityId} style={[styles.named, styles.activity]}>
+                  <Text style={styles.activityName}>{activity.activityName}</Text>
                   <Text style={ui.badge}>{formatSeconds(activity.totalSeconds)}</Text>
                 </View>
               ))}
@@ -71,6 +72,7 @@ export function MyProjectsScreen() {
 const styles = StyleSheet.create({
   total: { alignItems: 'center', gap: 4 },
   totalValue: { color: colors.text, fontSize: 28, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  activity: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  named: { alignItems: 'flex-start', gap: 6 },
+  activity: { paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   activityName: { color: colors.text, fontSize: 15 },
 });

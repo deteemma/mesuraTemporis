@@ -314,7 +314,11 @@ export function HistoryScreen({ onRelaunched }: HistoryScreenProps) {
   );
 }
 
-/** Groupe Projet/Activité d'une Journée : en-tête dépliable avec le nombre d'Imputations et leur Durée totale. */
+/**
+ * Groupe Projet/Activité d'une Journée : en-tête dépliable avec le nombre
+ * d'Imputations et leur Durée totale. Les noms prennent toute la largeur, sans
+ * être coupés ; la Durée et Relancer sont dessous.
+ */
 function Group({
   group,
   open,
@@ -332,7 +336,7 @@ function Group({
   const first = group.entries[0]!;
   return (
     <View style={styles.group}>
-      <View style={ui.group}>
+      <View>
         <Pressable
           onPress={onToggle}
           accessibilityRole="button"
@@ -345,10 +349,13 @@ function Group({
             <Text style={ui.groupActivity}>{first.activityName}</Text>
             <Text style={ui.muted}>{first.projectName}</Text>
           </View>
-          <Text style={ui.muted}>({group.entries.length})</Text>
-          <Text style={ui.badge}>{formatSeconds(group.totalSeconds)}</Text>
         </Pressable>
-        {action}
+        <View style={styles.groupSummary}>
+          <Text style={ui.badge}>{formatSeconds(group.totalSeconds)}</Text>
+          <Text style={ui.muted}>({group.entries.length})</Text>
+          <View style={ui.grow} />
+          {action}
+        </View>
       </View>
       {open && <View style={styles.entries}>{children}</View>}
     </View>
@@ -375,7 +382,9 @@ const styles = StyleSheet.create({
   day: { gap: 4, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   date: { color: colors.text, fontSize: 15, fontWeight: '600' },
   group: { gap: 4 },
-  groupToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  groupToggle: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 48, paddingTop: 4 },
+  // Aligné sous le nom : largeur du chevron (16) et écart (8).
+  groupSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 24 },
   chevron: { color: colors.textMuted, fontSize: 16, width: 16 },
   entries: { paddingLeft: 24, gap: 4 },
   form: { gap: 8 },
