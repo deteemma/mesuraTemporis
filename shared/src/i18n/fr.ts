@@ -77,6 +77,7 @@ export const fr = {
   ADMIN_CASE_ADMINISTRATEUR: 'Administrateur',
   ADMIN_PLACEHOLDER_NOM: 'Nom',
   ADMIN_PLACEHOLDER_EMAIL: 'Email',
+  ADMIN_PLACEHOLDER_MOT_DE_PASSE: 'Mot de passe temporaire (8 caractères au moins)',
   ARIA_MODIFIER_EMAIL: "Modifier l'Email",
   BOUTON_MODIFIER: 'Modifier',
   BOUTON_RENDRE_ADMINISTRATEUR: 'Rendre administrateur',

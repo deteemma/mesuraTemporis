@@ -7,6 +7,7 @@
   "loginWithEmailAllowed": false,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
+  "passwordPolicy": "length(8)",
   "bruteForceProtected": true,
   "permanentLockout": false,
   "failureFactor": 3,

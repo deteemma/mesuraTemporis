@@ -178,8 +178,10 @@ export const userEmailSchema = requiredTrimmed('EMAIL_REQUIS');
 /**
  * Création d'un Utilisateur par l'Administrateur (ADR-0018) : Login et Email
  * obligatoires, Nom facultatif (vide = pas de Nom), case « Administrateur ».
- * Le mot de passe temporaire est le Login : il ne se saisit pas.
+ * Le mot de passe temporaire est saisi par l'Administrateur, qui le communique à
+ * la personne ; elle le change à sa première connexion (ADR-0032).
  */
+export const TEMPORARY_PASSWORD_MIN_LENGTH = 8;
 export const createUserSchema = z.object({
   login: requiredTrimmed('LOGIN_REQUIS'),
   name: z
@@ -188,6 +190,9 @@ export const createUserSchema = z.object({
     .optional()
     .transform((name) => name || null),
   email: userEmailSchema,
+  temporaryPassword: z
+    .string(code('MOT_DE_PASSE_TEMPORAIRE_INVALIDE'))
+    .min(TEMPORARY_PASSWORD_MIN_LENGTH, code('MOT_DE_PASSE_TEMPORAIRE_INVALIDE')),
   isAdmin: z.boolean().default(false),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;

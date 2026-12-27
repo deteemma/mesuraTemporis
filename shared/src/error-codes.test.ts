@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ERROR_CODES, errorBody, isErrorCode, readRefusal } from './error-codes.js';
 
-test('le catalogue des Codes d’erreur est celui de la spécification #11, plus les refus de format du #24, de décision du #32 et de Fournisseur de connexion du #35', () => {
+test('le catalogue des Codes d’erreur est celui de la spécification #11, plus les refus de format du #24, de décision du #32 de Fournisseur de connexion du #35 et de mot de passe temporaire (ADR-0032)', () => {
   assert.deepEqual([...ERROR_CODES].sort(), [
     'ACCES_REFUSE',
     'ACTIVITE_INTROUVABLE',
@@ -24,6 +24,7 @@ test('le catalogue des Codes d’erreur est celui de la spécification #11, plus
     'LOGIN_EXISTANT',
     'LOGIN_INVALIDE',
     'LOGIN_REQUIS',
+    'MOT_DE_PASSE_TEMPORAIRE_INVALIDE',
     'NOM_INVALIDE',
     'NOM_REQUIS',
     'PLAGE_DATES_REQUISE',

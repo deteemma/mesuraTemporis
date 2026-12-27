@@ -112,8 +112,8 @@ export class AccountDirectory {
   /**
    * Crée un compte de connexion, rôle Administrateur si demandé. Renvoie le
    * compte tel que Keycloak l'a enregistré (Login et Email en minuscules). Le
-   * mot de passe temporaire est ce Login enregistré, à changer à la première
-   * connexion (ADR-0018). Un Login ou un Email déjà pris : `LOGIN_EXISTANT` ou
+   * mot de passe temporaire, saisi par l’Administrateur, est à changer à la première
+   * connexion (ADR-0032). Un Login ou un Email déjà pris : `LOGIN_EXISTANT` ou
    * `EMAIL_EXISTANT` ; refusé par les règles de format de Keycloak :
    * `LOGIN_INVALIDE`, `EMAIL_INVALIDE` ou `NOM_INVALIDE`. Si une étape suivante
    * échoue, le compte est supprimé.
@@ -136,7 +136,7 @@ export class AccountDirectory {
       await ensureOk(
         await this.send('PUT', `${userPath(id)}/reset-password`, {
           type: 'password',
-          value: account.login,
+          value: input.temporaryPassword,
           temporary: true,
         }),
       );

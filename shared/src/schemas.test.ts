@@ -111,28 +111,37 @@ test('une plage sans « Du », sans « Au » ou illisible est refusée avec PLAG
 const userRefusal = (input: unknown) => createUserSchema.safeParse(input).error?.issues[0]?.message;
 
 test('un Utilisateur se crée par Login, Nom facultatif, Email et case « Administrateur », espaces de bord retirés', () => {
-  assert.deepEqual(createUserSchema.parse({ login: ' emma ', name: ' Emma ', email: ' emma@exemple.test ', isAdmin: true }), {
+  assert.deepEqual(createUserSchema.parse({ temporaryPassword: 'Temp1234', login: ' emma ', name: ' Emma ', email: ' emma@exemple.test ', isAdmin: true }), {
     login: 'emma',
     name: 'Emma',
     email: 'emma@exemple.test',
+    temporaryPassword: 'Temp1234',
     isAdmin: true,
   });
 });
 
 test('sans Nom ni case cochée, un Utilisateur naît sans Nom et non Administrateur', () => {
-  assert.deepEqual(createUserSchema.parse({ login: 'emma', email: 'emma@exemple.test' }), {
+  assert.deepEqual(createUserSchema.parse({ temporaryPassword: 'Temp1234', login: 'emma', email: 'emma@exemple.test' }), {
     login: 'emma',
     name: null,
     email: 'emma@exemple.test',
+    temporaryPassword: 'Temp1234',
     isAdmin: false,
   });
-  assert.equal(createUserSchema.parse({ login: 'emma', name: '  ', email: 'e@x.test' }).name, null);
+  assert.equal(createUserSchema.parse({ temporaryPassword: 'Temp1234', login: 'emma', name: '  ', email: 'e@x.test' }).name, null);
 });
 
 test('un Login absent, vide ou fait d’espaces est refusé avec LOGIN_REQUIS, avant l’Email', () => {
   assert.equal(userRefusal({ email: 'e@x.test' }), 'LOGIN_REQUIS');
   assert.equal(userRefusal({ login: ' ', email: 'e@x.test' }), 'LOGIN_REQUIS');
   assert.equal(userRefusal({}), 'LOGIN_REQUIS');
+});
+
+test('un mot de passe temporaire absent ou de moins de 8 caractères est refusé avec MOT_DE_PASSE_TEMPORAIRE_INVALIDE', () => {
+  const user = { login: 'emma', email: 'e@x.test' };
+  assert.equal(userRefusal(user), 'MOT_DE_PASSE_TEMPORAIRE_INVALIDE');
+  assert.equal(userRefusal({ ...user, temporaryPassword: '1234567' }), 'MOT_DE_PASSE_TEMPORAIRE_INVALIDE');
+  assert.equal(userRefusal({ ...user, temporaryPassword: '12345678' }), undefined);
 });
 
 test('un Email absent, vide ou fait d’espaces est refusé avec EMAIL_REQUIS', () => {

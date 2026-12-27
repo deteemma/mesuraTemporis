@@ -48,10 +48,10 @@ bash scripts/tester-roles.sh
 
 Ouvrir https://modele.localhost et se connecter avec `alice` / `Test1234!`
 (autres comptes de test : `bruno`, `chloe`, et `diane`, Administrateur).
-Le Compte initial `admin` (mot de passe `admin`, à changer à la première
+Le Compte initial `admin` (mot de passe temporaire affiché par le script du socle, à changer à la première
 connexion) est créé avec le realm (`keycloak/compte-initial.json`), sur le poste
 comme en production. `scripts/tester-roles.sh` le supprime puis le remet dans
-cet état d'installation.
+cet état d'installation, avec le mot de passe temporaire `Initial1234!`.
 
 ## Développement
 

@@ -1401,7 +1401,7 @@ const created = (r) => {
 await check('alice (non Administrateur) : 403 ACCES_REFUSE sur la liste, la création, l’Email, le rôle, la lecture d’impact et la suppression', async () => {
   const attempts = [
     ['GET', '/users'],
-    ['POST', '/users', { login: `pirate-${RUN}`, email: `pirate-${RUN}@exemple.test` }],
+    ['POST', '/users', { temporaryPassword: 'Temp1234!', login: `pirate-${RUN}`, email: `pirate-${RUN}@exemple.test` }],
     ['PUT', `/users/${bruno.sub}/email`, { email: `pirate-${RUN}@exemple.test` }],
     ['GET', `/users/${bruno.sub}/impact`],
     ['DELETE', `/users/${bruno.sub}`],
@@ -1430,19 +1430,19 @@ await check('le badge « sans Projet » compte les Utilisateurs sans aucune affe
   assert.equal((await usersList()).withoutProject, expected.rows[0].n);
 });
 await check('création : Login ou Email manquant → 400 LOGIN_REQUIS / EMAIL_REQUIS ; rien n’est créé', async () => {
-  const noLogin = created(await call(diane, 'POST', '/users', { login: '  ', email: `vide-${RUN}@exemple.test` }));
+  const noLogin = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: '  ', email: `vide-${RUN}@exemple.test` }));
   assert.equal(noLogin.status, 400);
   assert.equal(noLogin.body.code, 'LOGIN_REQUIS');
-  const noEmail = created(await call(diane, 'POST', '/users', { login: `vide-${RUN}`, email: '' }));
+  const noEmail = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `vide-${RUN}`, email: '' }));
   assert.equal(noEmail.status, 400);
   assert.equal(noEmail.body.code, 'EMAIL_REQUIS');
   assert.equal((await keycloak('GET', `/users?username=vide-${RUN}&exact=true`)).body.length, 0);
 });
 await check('création : Login existant → 409 LOGIN_EXISTANT ; Email existant, casse ignorée → 409 EMAIL_EXISTANT', async () => {
-  const sameLogin = created(await call(diane, 'POST', '/users', { login: 'alice', email: `autre-${RUN}@exemple.test` }));
+  const sameLogin = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: 'alice', email: `autre-${RUN}@exemple.test` }));
   assert.equal(sameLogin.status, 409);
   assert.equal(sameLogin.body.code, 'LOGIN_EXISTANT');
-  const sameEmail = created(await call(diane, 'POST', '/users', { login: `double-${RUN}`, email: 'ALICE@Exemple.test' }));
+  const sameEmail = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `double-${RUN}`, email: 'ALICE@Exemple.test' }));
   assert.equal(sameEmail.status, 409);
   assert.equal(sameEmail.body.code, 'EMAIL_EXISTANT');
   assert.equal((await keycloak('GET', `/users?username=double-${RUN}&exact=true`)).body.length, 0);
@@ -1457,12 +1457,20 @@ await check('création refusée par le format de l’Annuaire → 400 LOGIN_INVA
     [{ login: `format-${RUN}`, name: 'x'.repeat(300), email: `format-${RUN}@exemple.test` }, 'NOM_INVALIDE'],
   ];
   for (const [body, code] of refusals) {
-    const r = created(await call(diane, 'POST', '/users', body));
+    const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', ...body }));
     assert.equal(r.status, 400, JSON.stringify(body));
     assert.equal(r.body.code, code, JSON.stringify(body));
   }
   assert.equal((await keycloak('GET', `/users?username=format-${RUN}&exact=true`)).body.length, 0);
   assert.equal((await keycloak('GET', `/users?email=court-${RUN}@exemple.test&exact=true`)).body.length, 0);
+});
+await check('création sans mot de passe temporaire, ou de moins de 8 caractères → 400 MOT_DE_PASSE_TEMPORAIRE_INVALIDE ; rien n’est créé', async () => {
+  for (const temporaryPassword of [undefined, '1234567']) {
+    const r = created(await call(diane, 'POST', '/users', { login: `motdepasse-${RUN}`, email: `motdepasse-${RUN}@exemple.test`, temporaryPassword }));
+    assert.equal(r.status, 400);
+    assert.equal(r.body.code, 'MOT_DE_PASSE_TEMPORAIRE_INVALIDE');
+  }
+  assert.equal((await keycloak('GET', `/users?username=motdepasse-${RUN}&exact=true`)).body.length, 0);
 });
 const newcomer = {};
 // P13 : Projet où le nouvel Utilisateur est affecté, avec son Activité A13.
@@ -1470,7 +1478,7 @@ const p13 = (await call(diane, 'POST', '/projects', { name: `P13 ${RUN}` })).bod
 const a13 = (await inDb(diane, (q) => q(`INSERT INTO activity (id, project_id, name, normalized_name) VALUES (gen_random_uuid(), $1, 'Accueil', 'accueil') RETURNING id`, [p13]), { commit: true })).rows[0].id;
 await check('diane crée un Utilisateur : compte Keycloak et ligne Utilisateur aussitôt, non Administrateur', async () => {
   const before = (await usersList()).withoutProject;
-  const r = created(await call(diane, 'POST', '/users', { login: `nouveau-${RUN}`, name: ' Nouveau ', email: `Nouveau-${RUN}@Exemple.test` }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `nouveau-${RUN}`, name: ' Nouveau ', email: `Nouveau-${RUN}@Exemple.test` }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   newcomer.id = r.body.id;
   assert.deepEqual(r.body, { id: newcomer.id, login: `nouveau-${RUN}`, name: 'Nouveau', email: `nouveau-${RUN}@exemple.test`, isAdmin: false, acceptance: null });
@@ -1480,19 +1488,19 @@ await check('diane crée un Utilisateur : compte Keycloak et ligne Utilisateur a
   assert.equal(listed.users.find((u) => u.id === newcomer.id).isAdmin, false);
   assert.equal(listed.withoutProject, before + 1);
 });
-await check('le nouvel Utilisateur se connecte avec Login = mot de passe, mais doit d’abord le changer', async () => {
+await check('le nouvel Utilisateur se connecte avec le mot de passe temporaire saisi, mais doit d’abord le changer', async () => {
   const wrong = await passwordGrant(`nouveau-${RUN}`, 'mauvais');
   assert.equal((await wrong.json()).error_description, 'Invalid user credentials');
-  const first = await passwordGrant(`nouveau-${RUN}`, `nouveau-${RUN}`);
+  const first = await passwordGrant(`nouveau-${RUN}`, 'Temp1234!');
   assert.equal(first.status, 400);
   assert.equal((await first.json()).error_description, 'Account is not fully set up');
   assert.deepEqual((await keycloak('GET', `/users/${newcomer.id}`)).body.requiredActions, ['UPDATE_PASSWORD']);
 });
-await check('un Login saisi en majuscules est enregistré en minuscules, et le mot de passe temporaire reste égal au Login', async () => {
-  const r = created(await call(diane, 'POST', '/users', { login: `Majuscule-${RUN}`, email: `majuscule-${RUN}@exemple.test` }));
+await check('un Login saisi en majuscules est enregistré en minuscules, sans changer le mot de passe temporaire', async () => {
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `Majuscule-${RUN}`, email: `majuscule-${RUN}@exemple.test` }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.login, `majuscule-${RUN}`);
-  const first = await passwordGrant(`majuscule-${RUN}`, `majuscule-${RUN}`);
+  const first = await passwordGrant(`majuscule-${RUN}`, 'Temp1234!');
   assert.equal((await first.json()).error_description, 'Account is not fully set up');
 });
 await check('il est affectable avant sa première connexion ; le badge « sans Projet » le retire', async () => {
@@ -1502,7 +1510,7 @@ await check('il est affectable avant sa première connexion ; le badge « sans P
   assert.equal((await usersList()).withoutProject, before - 1);
 });
 await check('créé avec la case « Administrateur » cochée, il est Administrateur', async () => {
-  const r = created(await call(diane, 'POST', '/users', { login: `chef-${RUN}`, email: `chef-${RUN}@exemple.test`, isAdmin: true }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `chef-${RUN}`, email: `chef-${RUN}@exemple.test`, isAdmin: true }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.isAdmin, true);
   assert.equal(r.body.name, null);
@@ -1538,7 +1546,7 @@ await check('un échec de la base après la création Keycloak ne laisse pas de 
   // le compte, la base le refuse, et le compte doit être retiré de Keycloak.
   await inDb(diane, (q) => q(`INSERT INTO app_user (id, login) VALUES ($1, $1)`, [`fantome-${RUN}`]), { commit: true });
   try {
-    const r = created(await call(diane, 'POST', '/users', { login: `fantome-${RUN}`, email: `fantome-${RUN}@exemple.test` }));
+    const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `fantome-${RUN}`, email: `fantome-${RUN}@exemple.test` }));
     assert.equal(r.status, 409);
     assert.equal(r.body.code, 'LOGIN_EXISTANT');
     assert.equal((await keycloak('GET', `/users?username=fantome-${RUN}&exact=true`)).body.length, 0);
@@ -1579,7 +1587,7 @@ await check('suppression : sessions fermées, compte Keycloak supprimé, Imputat
   assert.equal((await call(diane, 'DELETE', `/users/${newcomer.id}`)).body.code, 'UTILISATEUR_INTROUVABLE');
 });
 await check('suppression rejouable : un compte déjà absent de Keycloak n’empêche pas de supprimer l’Utilisateur', async () => {
-  const r = created(await call(diane, 'POST', '/users', { login: `rejeu-${RUN}`, email: `rejeu-${RUN}@exemple.test` }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `rejeu-${RUN}`, email: `rejeu-${RUN}@exemple.test` }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal((await keycloak('DELETE', `/users/${r.body.id}`)).status, 204);
   assert.equal((await call(diane, 'DELETE', `/users/${r.body.id}`)).status, 204);
@@ -1589,7 +1597,7 @@ await check('suppression rejouable : un compte déjà absent de Keycloak n’emp
 console.log('\nRôle Administrateur, Compte initial et actions sur soi (ADR-0018, ADR-0025)');
 /** Crée un compte de test au mot de passe définitif Test1234!, et s'y connecte. */
 async function accountWithSession(prefix, isAdmin) {
-  const r = created(await call(diane, 'POST', '/users', { login: `${prefix}-${RUN}`, email: `${prefix}-${RUN}@exemple.test`, isAdmin }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `${prefix}-${RUN}`, email: `${prefix}-${RUN}@exemple.test`, isAdmin }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   await keycloak('PUT', `/users/${r.body.id}/reset-password`, { type: 'password', value: 'Test1234!', temporary: false });
   await keycloak('PUT', `/users/${r.body.id}`, { ...(await keycloak('GET', `/users/${r.body.id}`)).body, requiredActions: [] });
@@ -1671,9 +1679,11 @@ await check('rôle d’un Utilisateur inconnu → 404 UTILISATEUR_INTROUVABLE', 
 // Compte initial (ADR-0025) : contrôlé sur le vrai compte « admin », qui n'est
 // plus protégé. Pour s'y connecter, son mot de passe devient Test1234! le temps
 // des contrôles. À la fin, il est remis dans son état d'installation (mot de
-// passe « admin » temporaire, rôle Administrateur), sous un nouvel identifiant
+// passe temporaire, rôle Administrateur), sous un nouvel identifiant
 // puisqu'il a été supprimé : ses données locales éventuelles sont perdues.
 const INITIAL_LOGIN = 'admin';
+// Mot de passe temporaire remis par ce script ; à l’installation, le socle en génère un (ADR-0032).
+const INITIAL_PASSWORD = 'Initial1234!';
 const findInitial = async () => (await keycloak('GET', `/users?username=${INITIAL_LOGIN}&exact=true`)).body?.[0];
 /** Compte initial tel qu'à l'installation ; recréé s'il a été supprimé. */
 async function restoreInitialAccount() {
@@ -1681,7 +1691,7 @@ async function restoreInitialAccount() {
     assert.equal((await keycloak('POST', '/users', { username: INITIAL_LOGIN, enabled: true })).status, 201);
   }
   const account = await findInitial();
-  await keycloak('PUT', `/users/${account.id}/reset-password`, { type: 'password', value: 'admin', temporary: true });
+  await keycloak('PUT', `/users/${account.id}/reset-password`, { type: 'password', value: INITIAL_PASSWORD, temporary: true });
   if (!(await isAdminInKeycloak(account.id))) {
     const role = (await keycloak('GET', '/roles/administrateur')).body;
     await keycloak('POST', `/users/${account.id}/role-mappings/realm`, [{ id: role.id, name: role.name }]);
@@ -1727,12 +1737,12 @@ await check('diane supprime le Compte initial : le compte Keycloak et la ligne U
   assert.equal((await keycloak('GET', `/users/${initial.id}`)).status, 404);
   assert.equal((await query(diane, `SELECT id FROM app_user WHERE id = $1`, [initial.id])).rowCount, 0);
 });
-await check('Compte initial remis dans son état d’installation (mot de passe « admin » temporaire, Administrateur)', async () => {
+await check('Compte initial remis dans son état d’installation (mot de passe temporaire, Administrateur)', async () => {
   const { id } = await restoreInitialAccount();
   assert.deepEqual((await keycloak('GET', `/users/${id}`)).body.requiredActions, ['UPDATE_PASSWORD']);
   assert.equal(await isAdminInKeycloak(id), true);
   // Bon mot de passe, mais temporaire : Keycloak exige d'abord de le changer.
-  const r = await passwordGrant(INITIAL_LOGIN, 'admin');
+  const r = await passwordGrant(INITIAL_LOGIN, INITIAL_PASSWORD);
   assert.equal((await r.json()).error_description, 'Account is not fully set up');
 });
 
@@ -1813,7 +1823,7 @@ await check('la personne en attente : toute autre route lui répond 403 ACCES_RE
     ['GET', '/reports/projects'],
     ['GET', '/reports/daily'],
     ['GET', '/users'],
-    ['POST', '/users', { login: `pirate-${RUN}`, email: `pirate-${RUN}@exemple.test` }],
+    ['POST', '/users', { temporaryPassword: 'Temp1234!', login: `pirate-${RUN}`, email: `pirate-${RUN}@exemple.test` }],
     ['PATCH', `/time-entries/${data.aliceEntry}`, { endedAt: new Date().toISOString() }],
     ['DELETE', `/time-entries/${data.aliceEntry}`],
     ['DELETE', `/projects/${data.p2}`],
@@ -1833,7 +1843,7 @@ await check('un Utilisateur admis lit son admission : « admitted »', async () 
   assert.deepEqual((await call(alice, 'GET', '/admission')).body, { status: 'admitted' });
 });
 await check('création d’un Utilisateur avec l’Email d’une Demande d’accès, casse ignorée → 409 EMAIL_EXISTANT ; rien n’est créé', async () => {
-  const r = created(await call(diane, 'POST', '/users', { login: `reserve-${RUN}`, email: applicant.email.toUpperCase() }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `reserve-${RUN}`, email: applicant.email.toUpperCase() }));
   assert.equal(r.status, 409);
   assert.equal(r.body.code, 'EMAIL_EXISTANT');
   assert.equal((await keycloak('GET', `/users?username=reserve-${RUN}&exact=true`)).body.length, 0);
@@ -1991,7 +2001,7 @@ await check('une demande refusée ne se refuse pas une seconde fois : 409 DEMAND
   assert.deepEqual(row, { status: 'refused', decided_by: diane.sub });
 });
 await check('une demande refusée garde son Email réservé : création d’Utilisateur → 409 EMAIL_EXISTANT', async () => {
-  const r = created(await call(diane, 'POST', '/users', { login: `reserve2-${RUN}`, email: applicant.email }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `reserve2-${RUN}`, email: applicant.email }));
   assert.equal(r.status, 409);
   assert.equal(r.body.code, 'EMAIL_EXISTANT');
 });
@@ -2067,7 +2077,7 @@ await check('RLS : l’acceptation ne s’écrit que par l’Administrateur, à 
   assert.equal((await query(diane, `SELECT accepted_by FROM app_user WHERE id = $1`, [applicant.id])).rows[0].accepted_by, diane.sub);
 });
 await check('après suppression, l’Email est de nouveau libre : diane crée un Utilisateur avec cet Email', async () => {
-  const r = created(await call(diane, 'POST', '/users', { login: `libre-${RUN}`, email: rejected.email }));
+  const r = created(await call(diane, 'POST', '/users', { temporaryPassword: 'Temp1234!', login: `libre-${RUN}`, email: rejected.email }));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.email, rejected.email);
   assert.equal(r.body.acceptance, null);

@@ -31,6 +31,7 @@ export function UsersPage() {
   const [login, setLogin] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [temporaryPassword, setTemporaryPassword] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
@@ -48,10 +49,11 @@ export function UsersPage() {
   async function create(event: FormEvent) {
     event.preventDefault();
     try {
-      await request<UserDto>('/users', { method: 'POST', body: JSON.stringify({ login, name, email, isAdmin }) });
+      await request<UserDto>('/users', { method: 'POST', body: JSON.stringify({ login, name, email, temporaryPassword, isAdmin }) });
       setLogin('');
       setName('');
       setEmail('');
+      setTemporaryPassword('');
       setIsAdmin(false);
       reload();
     } catch (error) {
@@ -92,6 +94,15 @@ export function UsersPage() {
             onChange={(event) => setEmail(event.target.value)}
             placeholder={t('ADMIN_PLACEHOLDER_EMAIL')}
             aria-label={t('ADMIN_PLACEHOLDER_EMAIL')}
+          />
+          <input
+            className="field"
+            type="password"
+            autoComplete="new-password"
+            value={temporaryPassword}
+            onChange={(event) => setTemporaryPassword(event.target.value)}
+            placeholder={t('ADMIN_PLACEHOLDER_MOT_DE_PASSE')}
+            aria-label={t('ADMIN_PLACEHOLDER_MOT_DE_PASSE')}
           />
           <label className="role-checkbox">
             <input type="checkbox" checked={isAdmin} onChange={(event) => setIsAdmin(event.target.checked)} />

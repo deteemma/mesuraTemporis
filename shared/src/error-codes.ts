@@ -4,7 +4,8 @@
 // codes de l'authentification maison, plus les deux codes de compte (ADR-0018)
 // les trois refus de format de l'Annuaire des comptes (#24) et les trois
 // refus de décision sur une Demande d'accès (#32), et les trois refus de
-// réglage d'un Fournisseur de connexion (#35).
+// réglage d'un Fournisseur de connexion (#35), et le refus du mot de passe
+// temporaire (ADR-0032).
 
 export const ERROR_CODES = [
   'ERREUR_INTERNE',
@@ -21,6 +22,7 @@ export const ERROR_CODES = [
   'EMAIL_EXISTANT',
   'EMAIL_INVALIDE',
   'NOM_INVALIDE',
+  'MOT_DE_PASSE_TEMPORAIRE_INVALIDE',
   'IMPUTATION_INTROUVABLE',
   'AUCUN_CHRONO_ACTIF',
   'IMPUTATION_CHAMPS_REQUIS',
@@ -72,6 +74,7 @@ export const ERROR_MESSAGES_FR: Record<ErrorCode, string> = {
   LOGIN_INVALIDE: 'Login invalide : 3 caractères au moins, lettres, chiffres et . - _ @ seulement',
   EMAIL_INVALIDE: 'Email invalide',
   NOM_INVALIDE: 'Nom invalide : 255 caractères au plus, sans caractères spéciaux',
+  MOT_DE_PASSE_TEMPORAIRE_INVALIDE: 'Mot de passe temporaire invalide : 8 caractères au moins',
   UTILISATEUR_ACTION_SUR_SOI_INTERDITE: 'Vous ne pouvez ni retirer votre propre rôle ni supprimer votre propre compte',
   DEMANDE_ACCES_INTROUVABLE: "Demande d'accès introuvable",
   DEMANDE_ACCES_NON_REFUSEE: "Seule une Demande d'accès refusée peut être supprimée",

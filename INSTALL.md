@@ -63,7 +63,9 @@ attend que l'API réponde.
 ## 5. Compte initial
 
 À la création du realm (étape 3), le script crée le **Compte initial** `admin`,
-Administrateur, avec le mot de passe `admin` à changer à la première connexion.
+Administrateur, avec un mot de passe temporaire tiré au hasard, affiché une seule
+fois à la fin du script (ADR-0032). Notez-le ; il est à changer à la première
+connexion. S'il est perdu, redéfinissez-le dans la console Keycloak.
 Il est déclaré à part, dans `keycloak/compte-initial.json`, et n'est appliqué
 qu'à la création du realm.
 
