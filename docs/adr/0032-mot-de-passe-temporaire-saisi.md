@@ -1,6 +1,6 @@
 # ADR-0032 — Mot de passe temporaire saisi par l'Administrateur, 8 caractères au moins
 
-- **Statut** : proposé
+- **Statut** : accepté (validé par la responsable fonctionnelle le 2026-12-27)
 - **Date** : 2026-12-27
 - **Modifie** : ADR-0018 (points « Compte initial » et « Création »), ADR-0025 (dernier point de la décision)
 
