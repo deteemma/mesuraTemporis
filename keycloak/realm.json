@@ -67,16 +67,16 @@
       "implicitFlowEnabled": false,
       "redirectUris": [
         "$(env:PUBLIC_URL)/*",
-        "http://localhost:5173/*"
+        "$(env:DEV_WEB_URL)/*"
       ],
       "webOrigins": [
         "$(env:PUBLIC_URL)",
-        "http://localhost:5173"
+        "$(env:DEV_WEB_URL)"
       ],
       "optionalClientScopes": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "$(env:PUBLIC_URL)/*##http://localhost:5173/*"
+        "post.logout.redirect.uris": "$(env:PUBLIC_URL)/*##$(env:DEV_WEB_URL)/*"
       },
       "protocolMappers": [
         {
@@ -100,12 +100,12 @@
       "implicitFlowEnabled": false,
       "redirectUris": [
         "mesuratemporis://*",
-        "exp://*"
+        "$(env:DEV_MOBILE_URI)"
       ],
       "optionalClientScopes": ["offline_access"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "mesuratemporis://*##exp://*"
+        "post.logout.redirect.uris": "mesuratemporis://*##$(env:DEV_MOBILE_URI)"
       },
       "protocolMappers": [
         {
