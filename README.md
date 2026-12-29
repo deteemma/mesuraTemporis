@@ -98,5 +98,5 @@ docker run --rm -i --network socle -e URL="<MIGRATIONS_DATABASE_URL du .env>" \
 ./deployer.sh <application> <version précédente>
 ```
 
-La procédure complète de restauration des sauvegardes nocturnes viendra avec le
-chantier « Sauvegardes » du socle.
+Le serveur supprime ces fichiers après 7 jours. Pour revenir à une sauvegarde de la
+nuit, ou remettre en service un serveur perdu : `RESTORE.md` du dépôt du socle.
