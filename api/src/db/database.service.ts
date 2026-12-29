@@ -1,10 +1,25 @@
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import pg from 'pg';
 import { AppConfig } from '../config/app-config.js';
 import type { Database } from './schema.js';
 
 export type Tx = Transaction<Database>;
+
+/**
+ * Connexions à la base. PostgreSQL peut les couper à tout moment (redémarrage,
+ * mise à jour) : elles sont signalées par un événement `error` qui, sans écouteur,
+ * arrête l'API. Ici, la perte est journalisée ; la connexion est abandonnée et la
+ * requête suivante en ouvre une nouvelle.
+ */
+export function createPool(connectionString: string, onConnectionLost: (message: string) => void): pg.Pool {
+  const pool = new pg.Pool({ connectionString, max: 10 });
+  // Sur chaque connexion, et pas seulement sur le pool : lui n'écoute que les inactives.
+  pool.on('connect', (client) => client.on('error', (error) => onConnectionLost(error.message)));
+  // Même perte, relayée par le pool et déjà journalisée ci-dessus.
+  pool.on('error', () => undefined);
+  return pool;
+}
 
 /** Ce que la base sait de l'Utilisateur courant (ADR-0017). */
 export interface DbActor {
@@ -26,12 +41,13 @@ export const NO_USER: DbActor = { id: '', isAdmin: false };
  */
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
+  private readonly logger = new Logger(DatabaseService.name);
   private readonly db: Kysely<Database>;
 
   constructor(config: AppConfig) {
     this.db = new Kysely<Database>({
       dialect: new PostgresDialect({
-        pool: new pg.Pool({ connectionString: config.databaseUrl, max: 10 }),
+        pool: createPool(config.databaseUrl, (message) => this.logger.warn(`Connexion à la base perdue : ${message}`)),
       }),
     });
   }
