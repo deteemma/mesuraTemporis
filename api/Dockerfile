@@ -1,7 +1,7 @@
 # Image unique de l'application : l'API NestJS sert aussi le web compilé.
 # Utilisée par les services « api » et « migrations ». Contexte : racine du dépôt.
 
-FROM node:24.22.1-alpine AS build
+FROM node:24.24.0-alpine AS build
 # Numéro de version affiché dans l'application (ADR-0030) ; « local » hors publication.
 ARG APP_VERSION=local
 RUN corepack enable
@@ -21,7 +21,7 @@ RUN pnpm --filter @app/shared build \
  && cp -r api/dist api/migrations /out/ \
  && cp -r web/dist /out/web
 
-FROM node:24.22.1-alpine
+FROM node:24.24.0-alpine
 # APK_DIR : dossier du Dernier APK publié, monté par compose.yaml (ADR-0031).
 ENV NODE_ENV=production \
     WEB_DIST_DIR=/app/web \
