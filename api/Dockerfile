@@ -11,20 +11,27 @@ COPY shared/package.json shared/
 COPY api/package.json api/
 COPY web/package.json web/
 # Réseau lent ou instable : 3 s par tentative de connexion (0,25 s par défaut dans
-# Node), 6 téléchargements à la fois, et jusqu'à 5 essais qui gardent les paquets déjà reçus.
+# Node), 6 téléchargements à la fois, et jusqu'à 5 essais, de plus en plus espacés
+# (110 s d'attente en tout), qui gardent les paquets déjà reçus.
 ENV NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000
-RUN for attempt in 1 2 3 4 5; do \
+RUN for delay in 5 15 30 60 0; do \
       pnpm install --frozen-lockfile --network-concurrency=6 --filter api... --filter web... && exit 0; \
-      echo "Installation interrompue (essai $attempt sur 5)"; sleep 5; \
+      echo "Installation interrompue (attente : $delay s)"; sleep $delay; \
     done; exit 1
 COPY shared shared
 COPY api api
 COPY web web
 RUN pnpm --filter @app/shared build \
  && pnpm --filter api build \
- && APP_VERSION="$APP_VERSION" pnpm --filter web build \
- && pnpm --filter api deploy --prod --legacy /out \
- && cp -r api/dist api/migrations /out/ \
+ && APP_VERSION="$APP_VERSION" pnpm --filter web build
+
+# Interroge aussi le registre npm : même reprise, depuis un dossier vide.
+RUN for delay in 5 15 30 60 0; do \
+      rm -rf /out; \
+      pnpm --filter api deploy --prod --legacy /out && exit 0; \
+      echo "Préparation de l'API interrompue (attente : $delay s)"; sleep $delay; \
+    done; exit 1
+RUN cp -r api/dist api/migrations /out/ \
  && cp -r web/dist /out/web
 
 FROM node:24.24.0-alpine
