@@ -10,7 +10,13 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json .
 COPY shared/package.json shared/
 COPY api/package.json api/
 COPY web/package.json web/
-RUN pnpm install --frozen-lockfile --filter api... --filter web...
+# Réseau lent ou instable : 3 s par tentative de connexion (0,25 s par défaut dans
+# Node), 6 téléchargements à la fois, et jusqu'à 5 essais qui gardent les paquets déjà reçus.
+ENV NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000
+RUN for attempt in 1 2 3 4 5; do \
+      pnpm install --frozen-lockfile --network-concurrency=6 --filter api... --filter web... && exit 0; \
+      echo "Installation interrompue (essai $attempt sur 5)"; sleep 5; \
+    done; exit 1
 COPY shared shared
 COPY api api
 COPY web web
